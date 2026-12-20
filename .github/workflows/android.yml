@@ -52,16 +52,49 @@ jobs:
           python3 scripts/patch_manifest.py android/app/src/main/AndroidManifest.xml
           python3 scripts/make_icon.py android/app/src/main/res
           npx cap sync android
+      - name: Compatibility fixes for installers that reject the debug APK
+        run: |
+          sed -i 's/targetSdkVersion = 34/targetSdkVersion = 33/' android/variables.gradle
+          grep -E 'SdkVersion' android/variables.gradle
+          sed -i 's/ android:requestLegacyExternalStorage="true"//' android/app/src/main/AndroidManifest.xml
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              defaultConfig {
+                  versionCode 2
+                  versionName "1.1"
+              }
+              signingConfigs {
+                  debug {
+                      enableV1Signing true
+                      enableV2Signing true
+                      enableV3Signing true
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.debug
+                      minifyEnabled false
+                  }
+              }
+          }
+          GRADLE
+          tail -25 android/app/build.gradle
       - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-      - name: Collect APK
+          ./gradlew assembleRelease --no-daemon
+      - name: Collect and verify APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/Darul-Uloom-Chishtia-Rizvia.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/Darul-Uloom-Chishtia-Rizvia.apk
           ls -la out
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          echo "Using $APKSIGNER"
+          $APKSIGNER verify --verbose --print-certs out/Darul-Uloom-Chishtia-Rizvia.apk
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          $AAPT dump badging out/Darul-Uloom-Chishtia-Rizvia.apk | head -5
       - uses: actions/upload-artifact@v4
         with:
           name: Darul-Uloom-APK
