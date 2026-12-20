@@ -1,0 +1,8 @@
+{
+  "appId": "com.darululoom.chishtia",
+  "appName": "Darul Uloom Chishtia Rizvia",
+  "webDir": "www",
+  "backgroundColor": "#ffe3b0",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

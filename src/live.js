@@ -1,0 +1,39 @@
+/* Live data: metals (gold-api.com), currency (open.er-api.com), weather (open-meteo.com). Last good values are kept for offline use. */
+const OZ=31.1034768,TOLA=11.6638;
+const BRAND=`<svg class="brand" viewBox="0 0 200 50" direction="ltr" role="img" aria-label="Darul Uloom Chishtia Rizvia"><text x="0" y="28" textLength="200" lengthAdjust="spacingAndGlyphs" class="b1">DARUL ULOOM</text><text x="1" y="47" textLength="198" lengthAdjust="spacing" class="b2">CHISHTIA RIZVIA</text></svg>`;
+const LTX={rom:['Live Rates','Sadqa','Sona','Chandi'],en:['Live Rates','Charity','Gold','Silver'],ur:['تازہ ریٹ','صدقہ','سونا','چاندی'],ar:['الأسعار المباشرة','الصدقة','الذهب','الفضة'],pa:['تازہ ریٹ','صدقہ','سونا','چاندی'],fa:['نرخ زنده','صدقه','طلا','نقره'],hi:['ताज़ा भाव','सदक़ा','सोना','चाँदी'],tr:['Canlı Fiyatlar','Sadaka','Altın','Gümüş']};
+const LT=k=>LTX[lang()][['rates','sadqa','gold','silver'].indexOf(k)];
+const rs=n=>'Rs '+Math.round(n).toLocaleString('en-PK');
+const when=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}):'';
+const getJSON=async u=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(k)}};
+let netFail={};
+const mkt=()=>S.get('mkt',{});
+/* PKR per gram: user's own bazaar rate wins over the international rate */
+function rate(m){const own=S.get('own_'+m,0);if(own)return own/TOLA;const d=mkt();return d[m]&&d.rates?d[m]/OZ*d.rates.PKR:0}
+async function loadMarket(){const d={...mkt()};let bad=false;
+ const jobs=[['XAU','gold'],['XAG','silver']].map(async([s,k])=>{try{const p=(await getJSON('https://api.gold-api.com/price/'+s)).price;if(!(p>0))throw 0;d[k]=p;d[k+'T']=Date.now()}catch(e){bad=true}});
+ if(!d.rates||Date.now()-(d.fxT||0)>36e5)jobs.push((async()=>{try{const j=await getJSON('https://open.er-api.com/v6/latest/USD');if(!j.rates?.PKR)throw 0;d.rates=j.rates;d.fxT=Date.now()}catch(e){bad=true}})());
+ await Promise.all(jobs);netFail.mkt=bad;S.set('mkt',d)}
+async function loadWx(){const l=loc();try{const c=(await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,apparent_temperature`)).current;if(c?.temperature_2m==null)throw 0;S.set('wx',{...c,at:Date.now(),place:l.name,key:l.lat+','+l.lon});netFail.wx=false}catch(e){netFail.wx=true}}
+let busy=null;
+function refresh(){if(!busy)busy=Promise.all([loadMarket(),loadWx()]).then(()=>{busy=null;paint()},()=>{busy=null});return busy}
+function paint(){document.querySelectorAll('[data-live=rates]').forEach(e=>e.innerHTML=ratesHTML());document.querySelectorAll('[data-live=wx]').forEach(e=>e.innerHTML=wxHTML());if($('#cv'))convert()}
+const status=(t,fail)=>{const off=navigator.onLine===false||fail;return `<div class="stat"><i class="${off||!t?'off':''}"></i>${t?(off?'Offline • aakhri rate ':'Update ')+when(t):(off?'Internet on karein':'Load ho raha hai…')}</div>`};
+function ratesHTML(){const d=mkt(),card=(k,icon)=>{const r=rate(k),own=S.get('own_'+k,0);return `<button class="card al" onclick="go('market')">${gem(icon,'sm')}<b class="big-n">${r?rs(r*TOLA):'—'}</b><small>${LT(k)} • 1 tola${own?' • aap ka rate':''}</small></button>`};
+ return `<div class="two">${card('gold','coins')}${card('silver','coins')}</div>${status(d.silverT||d.goldT,netFail.mkt)}`}
+function wxHTML(){let w=S.get('wx',null);const l=loc();if(w&&w.key!==l.lat+','+l.lon)w=null;
+ return `<div class="al pad">${w?`<div class="between"><div><div class="temp">${Math.round(w.temperature_2m)}°C</div><small class="mu">${esc(w.place)} • mehsoos ${Math.round(w.apparent_temperature)}°</small></div>${gem('cloud','big')}</div><div class="between gap"><span class="chip al">Nami ${w.relative_humidity_2m}%</span><span class="chip al">Hawa ${w.wind_speed_10m} km/h</span></div>`:`<div class="center mu">${netFail.wx?'Mausam load nahi ho saka':'Mausam load ho raha hai…'}</div>`}${status(w?.at,netFail.wx)}</div>`}
+const manualHTML=()=>`<div class="gap">${group([row('pen','Apne shehar ka sarafa rate likhein',S.get('own_gold',0)||S.get('own_silver',0)?'Aap ka rate istemal ho raha hai':'International rate se farq ho sakta hai','ownSheet()')])}</div>`;
+const ownSheet=()=>sheet('Sarafa Rate (fi tola)',field('Sona, Rs fi tola (khali = online)','og',undefined,S.get('own_gold','')||'')+field('Chandi, Rs fi tola (khali = online)','os',undefined,S.get('own_silver','')||'')+`<button class="btn" onclick="S.set('own_gold',num('og'));S.set('own_silver',num('os'));closeSheet();render(true)">Save</button>`);
+let V_market,V_sadqa;
+const CUR=['PKR','USD','SAR','AED','GBP','EUR','INR','TRY','MYR','KWD','QAR','OMR'];
+const opts=s=>CUR.map(c=>`<option ${c===s?'selected':''}>${c}</option>`).join('');
+V_market=()=>{setTimeout(()=>{refresh();convert()});return head(LT('rates'),'Sona • Chandi • Currency',true,ib('reset','refresh();toast(\'Update ho raha hai\')','Refresh'))+`<div data-live="rates">${ratesHTML()}</div>${manualHTML()}<h2>Currency Converter</h2>${field('Raqam','ca','type="number" inputmode="decimal" oninput="convert()"',100)}<div class="two"><label class="field al"><span>Se</span><select id="cf" onchange="convert()">${opts('SAR')}</select></label><label class="field al"><span>Mein</span><select id="ct2" onchange="convert()">${opts('PKR')}</select></label></div><div class="hero center"><div class="temp" id="cv">—</div></div><p class="mu center gap">Online rate international hai, bazaar rate se mukhtalif ho sakta hai.</p>`};
+function convert(){const el=$('#cv');if(!el)return;const r=mkt().rates;if(!r){el.textContent='—';return}const to=$('#ct2').value;el.textContent=(num('ca')/r[$('#cf').value]*r[to]).toLocaleString('en',{maximumFractionDigits:2})+' '+to}
+const FITR=[['Gandum / Aata',2.045],['Jau',4.09],['Khajoor',4.09],['Kishmish',4.09]];
+V_sadqa=()=>{const log=S.get('sd',[]),m=today().slice(0,7);return head(LT('sadqa'),'Sadqa-e-Fitr aur record')+`<div class="hero center">${SKY}<small>Is mahine ka sadqa</small><div class="clock">${rs(log.filter(x=>x[0].startsWith(m)).reduce((a,x)=>a+x[1],0))}</div></div><div class="gap">${field('Sadqa ki raqam (Rs)','sa')}</div><button class="btn" onclick="addSadqa()">${ic('plus')}${T('add')}</button>${log.length?'<div class="gap">'+group(log.slice(-8).reverse().map(x=>`<div class="row">${gem('heart','sm')}<span class="m">${rs(x[1])}<small>${x[0]}</small></span></div>`))+'</div>':''}<h2>Sadqa-e-Fitr (fi fard)</h2>${field('Ghar ke afraad','fm','type="number" inputmode="numeric" oninput="fitr()"',S.get('fm',1))}${FITR.map((f,i)=>field(`${f[0]}: aaj ka rate (Rs fi kilo) • ${f[1]} kg`,'fk'+i,'type="number" inputmode="decimal" oninput="fitr()"',S.get('fk'+i,''))).join('')}<div class="al pad" id="fr">${fitrText(i=>S.get('fk'+i,0),S.get('fm',1))}</div><p class="mu center gap">Anaj ke online rate ka bharosemand zariya nahi, is liye khud likhein. Wazan apne mufti sahib se tasdeeq karein.</p>`};
+const fitrText=(get,n)=>FITR.map((f,i)=>`<div class="between"><span>${f[0]}</span><b>${get(i)?rs(get(i)*f[1]*n):'—'}</b></div>`).join('');
+function fitr(){S.set('fm',num('fm'));FITR.forEach((f,i)=>S.set('fk'+i,num('fk'+i)));$('#fr').innerHTML=fitrText(i=>num('fk'+i),num('fm'))}
+function addSadqa(){const v=num('sa');if(v>0){S.set('sd',[...S.get('sd',[]),[today(),v]]);render(true)}}
+const showLogo=()=>sheet('Darul Uloom Chishtia Rizvia',`<img src="${AVATAR}" alt="Darul Uloom logo" style="width:100%;border-radius:28px;display:block">`);
+function startLive(){V.market=V_market;V.sadqa=V_sadqa;refresh();addEventListener('online',refresh);addEventListener('offline',paint);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(()=>{if(!document.hidden)refresh()},3e5)}
