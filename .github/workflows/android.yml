@@ -1,0 +1,74 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download app source and database from Drive (first run)
+        run: |
+          if [ ! -f build.py ]; then
+            curl -sL "https://drive.usercontent.google.com/download?id=1TH5ICTSTFaHTz1_ehDZR5KF6akAhV1bO&export=download&confirm=t" -o /tmp/repo.zip
+            unzip -o /tmp/repo.zip -x '.github/*'
+          fi
+          mkdir -p db
+          if [ ! -f db/sihah_sitta.zip.part1 ]; then
+            curl -sL "https://drive.usercontent.google.com/download?id=1bQBADQ44Rbm7w5DYh1ZfXZLVqRa52h-O&export=download&confirm=t" -o db/sihah_sitta.zip.part1
+            curl -sL "https://drive.usercontent.google.com/download?id=1POidr5HhGNsFZkUti-9T5MVnVzSUbmKB&export=download&confirm=t" -o db/sihah_sitta.zip.part2
+            curl -sL "https://drive.usercontent.google.com/download?id=1D68fcFIob9Z2Dy-NfncwYa3UXe1yZncu&export=download&confirm=t" -o db/sihah_sitta.zip.part3
+          fi
+          ls -la; ls -la db
+          python3 -c "import zipfile,io;data=open('db/sihah_sitta.zip.part1','rb').read()+open('db/sihah_sitta.zip.part2','rb').read()+open('db/sihah_sitta.zip.part3','rb').read();z=zipfile.ZipFile(io.BytesIO(data));print(z.namelist());assert z.testzip() is None"
+      - name: Commit source and database into repo (first run only)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src scripts build.py package.json capacitor.config.json README.md .gitignore db
+          if git diff --cached --quiet; then echo "nothing new to commit"; else git commit -m "[skip ci] Add Darul Uloom app source and Sihah Sitta database" && git push; fi
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install npm packages
+        run: npm install --no-audit --no-fund
+      - name: Build web app into www/
+        run: |
+          pip install pillow
+          python3 build.py www/index.html
+          cp node_modules/sql.js/dist/sql-wasm.js node_modules/sql.js/dist/sql-wasm.wasm www/
+      - name: Put Sihah Sitta database inside the app (assets)
+        run: |
+          cat $(ls db/sihah_sitta.zip.part* | sort -V) > www/sihah_sitta.zip
+          ls -la www
+          python3 -c "import zipfile;z=zipfile.ZipFile('www/sihah_sitta.zip');print(z.namelist());assert z.testzip() is None"
+      - name: Create Android project
+        run: |
+          npx cap add android
+          python3 scripts/patch_manifest.py android/app/src/main/AndroidManifest.xml
+          python3 scripts/make_icon.py android/app/src/main/res
+          npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/Darul-Uloom-Chishtia-Rizvia.apk
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Darul-Uloom-APK
+          path: out/Darul-Uloom-Chishtia-Rizvia.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: APK build ${{ github.run_number }}
+          files: out/Darul-Uloom-Chishtia-Rizvia.apk
