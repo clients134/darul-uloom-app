@@ -3,7 +3,7 @@ let mem={};
 const S={get(k,d){try{const v=localStorage.getItem('du_'+k);return v==null?(k in mem?mem[k]:d):JSON.parse(v)}catch(e){return k in mem?mem[k]:d}},set(k,v){mem[k]=v;try{localStorage.setItem('du_'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const lang=()=>LANGS[S.get('lang','rom')]?S.get('lang','rom'):'rom';
-const T=k=>LANGS[lang()][1].split('|')[KEYS.indexOf(k)];
+let T=k=>LANGS[lang()][1].split('|')[KEYS.indexOf(k)];
 const nice=s=>s.toLowerCase().replace(/(^|[\s\-\/])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 const THEMES=[['titan','Classic Aluminium','#08090b','#cfd8e6'],['gold','Gold Aluminium','#0e0c06','#d9ad45'],['emerald','Emerald Glass','#0c3a1e','#6fe887'],['carbon','Carbon Lime','#030303','#98e063'],['volt','Olive Volt','#333b0a','#dcf03c'],['violet','Midnight Violet','#17285e','#8b55ff'],['sapphire','Royal Sapphire','#141b70','#6f86ff'],['sage','Quran Sage','#e0eadd','#4f7f55'],['sunrise','Fajr Sunrise','#ffe3b0','#e08a24'],['ivory','Sukoon Ivory','#ece3cd','#1f4533']];
 
@@ -18,7 +18,7 @@ function sheet(title,html){closeSheet();$('#app').insertAdjacentHTML('beforeend'
 function setTheme(t){S.set('theme',t);document.documentElement.dataset.th=t;const x=THEMES.find(a=>a[0]===t);document.querySelector('meta[name=theme-color]').content=x[2]}
 function cycleTheme(){const n=(Math.max(0,THEMES.findIndex(t=>t[0]===S.get('theme','sunrise')))+1)%THEMES.length;setTheme(THEMES[n][0]);toast(`${n+1}/${THEMES.length} • ${THEMES[n][1]}`)}
 const themeSheet=()=>sheet(T('themes'),`<div class="two">${THEMES.map(t=>`<button class="swatch al ${S.get('theme','sunrise')===t[0]?'on':''}" onclick="setTheme('${t[0]}');themeSheet()"><u style="background:linear-gradient(150deg,${t[3]}55,${t[2]} 60%);--c:${t[3]}"></u>${t[1]}</button>`).join('')}</div>`);
-const langSheet=()=>sheet(T('language'),group(Object.entries(LANGS).map(([k,v])=>row('globe',v[0],'',`setLang('${k}')`,k===lang()?ic('check'):''))));
+let langSheet=()=>sheet(T('language'),group(Object.entries(LANGS).map(([k,v])=>row('globe',v[0],'',`setLang('${k}')`,k===lang()?ic('check'):''))));
 function setLang(k){S.set('lang',k);closeSheet();render()}
 
 const ib=(icon,on,label)=>`<button class="ib al" onclick="${on}" aria-label="${label}">${ic(icon)}</button>`;

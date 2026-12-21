@@ -2,7 +2,7 @@
 function monitor(){if(!S.get('in')||document.hidden)return;locate(false)}
 setTheme(S.get('theme','sunrise'));
 if(!S.get('in'))stack=[['login']];
-applyFonts();render();readPerms();startLive();monitor();getQuran();loadFeed();loadBookFeed();
+applyFonts();applyUiFont();render();atLoad(lang()).then(()=>{render(true);atPrefetch()});readPerms();startLive();monitor();getQuran();loadFeed();loadBookFeed();
 addEventListener('online',()=>{getQuran();loadFeed()});
 setInterval(tickClock,1000);
 document.addEventListener('visibilitychange',monitor);

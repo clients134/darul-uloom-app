@@ -200,7 +200,7 @@ const col=()=>({rom:0,ur:2,pa:2,ar:3}[lang()]??1);
 const MAP=new Map(DICT.split('\n').map(l=>l.split('|')).map(p=>[p[0],p]));
 CATS.forEach((c,i)=>{const t=CATTR[i];if(t)MAP.set(nice(c[0]),[nice(c[0]),...t])});
 KEYS.forEach((k,i)=>{const r=LANGS.rom[1].split('|')[i];if(!MAP.has(r))MAP.set(r,[r])});
-const tr=s=>{const c=col();if(!c)return s;const p=MAP.get(s);if(p){const k=KEYS[LANGS.rom[1].split('|').indexOf(s)];return p[c]||(k?T(k):s)}return s};
+let tr=s=>{const c=col();if(!c)return s;const p=MAP.get(s);if(p){const k=KEYS[LANGS.rom[1].split('|').indexOf(s)];return p[c]||(k?T(k):s)}return s};
 const L3=(en,ur,ar,rom)=>[rom,en,ur,ar][col()];
 const PATTERNS=[[/^(.+) mein baqi$/,m=>L3(`Time left to ${tr(m[1])}`,`${tr(m[1])} میں باقی`,`الباقي على ${tr(m[1])}`)],[/^Pichla: (.+)$/,m=>L3(`Previous: ${tr(m[1])}`,`پچھلا: ${tr(m[1])}`,`السابق: ${tr(m[1])}`)],[/^Agla: (.+)$/,m=>L3(`Next: ${tr(m[1])}`,`اگلا: ${tr(m[1])}`,`التالي: ${tr(m[1])}`)],
 [/^(\d+) .+ ke hisse$/,m=>L3(`${m[1]} sections`,`${m[1]} حصے`,`${m[1]} أقسام`)],[/^(.+) \((\d+)\)$/,m=>`${tr(m[1])} (${m[2]})`],[/^Update (.+)$/,m=>L3(`Updated ${m[1]}`,`تازہ کاری ${m[1]}`,`حدث ${m[1]}`)],[/^(.+) • 1 tola$/,m=>L3(`${tr(m[1])} • 1 tola`,`${tr(m[1])} • 1 تولہ`,`${tr(m[1])} • تولة`)]];
@@ -213,4 +213,4 @@ new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(translate))).obs
 const LOCALE={rom:'en-GB',en:'en-GB',ur:'ur-PK',pa:'ur-PK',ar:'ar-SA-u-ca-gregory',fa:'fa-IR-u-ca-gregory',hi:'hi-IN',tr:'tr-TR'};
 gregText=()=>nowAt().toLocaleDateString(LOCALE[lang()],{weekday:'long',day:'numeric',month:'long',year:'numeric'})+L3(' (AD)',' (عیسوی)',' م',' (Eeswi)');
 const hijriRom=hijri;
-hijri=()=>{const s=hijriRom();if(!col()||!s)return s;try{const d=nowAt();d.setDate(d.getDate()+S.get('hadj',0));return new Intl.DateTimeFormat(({ur:'ur-PK',pa:'ur-PK',ar:'ar-SA',fa:'fa-IR',hi:'hi-IN',tr:'tr-TR'}[lang()]||'en')+'-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d)}catch(e){return s}};
+hijri=()=>{const s=hijriRom();if(!col()||!s)return s;try{const d=nowAt();d.setDate(d.getDate()+S.get('hadj',0));return new Intl.DateTimeFormat(({ur:'ur-PK',pa:'ur-PK',ar:'ar-SA',fa:'fa-IR',hi:'hi-IN',tr:'tr-TR',bn:'bn-BD',id:'id-ID',ms:'ms-MY',fr:'fr-FR',es:'es-ES',de:'de-DE',ru:'ru-RU',sw:'sw-KE',ps:'ps-AF',sd:'sd-PK',gu:'gu-IN',zh:'zh-CN'}[lang()]||'en')+'-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d)}catch(e){return s}};

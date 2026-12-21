@@ -1,3 +1,5 @@
+/* only the 20 app languages are offered as Quran translation languages */
+const TR20=new Set(['Urdu','English','Arabic','Hindi','Punjabi','Persian','Turkish','Bengali','Indonesian','Malay','French','Spanish','German','Russian','Swahili','Pashto','Sindhi','Gujarati','Chinese']);
 /* ===== Quran translations in many languages ===== */
 const QAPI='https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/';
 const trSel=()=>S.get('trans',null);
@@ -6,8 +8,8 @@ async function transData(){const t=trSel();if(!t)return null;if(!trMem[t.id]){tr
 async function transSheet(){const show=body=>sheet('Quran ka tarjuma',body);const cur=trSel();
  const first=group([row('book','Kanzul Iman','Urdu • Imam Ahmad Raza Khan',"pickTrans('')",cur?'':ic('check'))]);
  show(first+'<p class="mu center">…</p>');
- if(!trList){try{trList=S.get('trlist',null)||Object.values(await getJSON(QAPI+'editions.json')).filter(e=>e.name&&e.language&&!/^ara-/.test(e.name)&&!/-la[d]?$/.test(e.name)).map(e=>({id:e.name,l:e.language,a:e.author||e.name,d:e.direction||'ltr'}));S.set('trlist',trList)}catch(e){return show(first+'<p class="mu center pad">Dusri zubanon ki list ke liye internet chahiye.</p>')}}
- const langs=[...new Set(trList.map(x=>x.l))].sort();if(!trLang)trLang=cur?.l||'English';
+ if(!trList){try{trList=S.get('trlist',null)||Object.values(await getJSON(QAPI+'editions.json')).filter(e=>e.name&&e.language&&!/-la[d]?$/.test(e.name)).map(e=>({id:e.name,l:e.language,a:e.author||e.name,d:e.direction||'ltr'}));S.set('trlist',trList)}catch(e){return show(first+'<p class="mu center pad">Dusri zubanon ki list ke liye internet chahiye.</p>')}}
+ const langs=[...new Set(trList.filter(x=>TR20.has(x.l)).map(x=>x.l))].sort();if(!trLang)trLang=cur?.l||'English';
  const raza=a=>/raza|rida|riza/i.test(a)?0:1;
  show(first+`<label class="field al gap"><span>${langs.length} zubanein</span><select onchange="trLang=this.value;transSheet()">${langs.map(l=>`<option ${l===trLang?'selected':''}>${esc(l)}</option>`).join('')}</select></label><p class="mu center">Ye tarjume Kanzul Iman nahi (jab tak mutarjim ka naam na ho). Ulama ki tasdeeq baqi.</p>`+group(trList.filter(x=>x.l===trLang).sort((a,b)=>raza(a.a)-raza(b.a)).map(x=>row('globe',esc(x.a),esc(x.l),`pickTrans('${x.id.replace(/[^\w-]/g,'')}')`,cur?.id===x.id?ic('check'):'')))) }
 async function pickTrans(id){if(!id){S.set('trans',null);closeSheet();return render(true)}const t=trList.find(x=>x.id===id);if(!t)return;
