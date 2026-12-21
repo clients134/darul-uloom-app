@@ -10,11 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download app source and database from Drive (first run)
+      - name: Download updated app source and database from Drive
         run: |
-          if [ ! -f build.py ]; then
-            curl -sL "https://drive.usercontent.google.com/download?id=1TH5ICTSTFaHTz1_ehDZR5KF6akAhV1bO&export=download&confirm=t" -o /tmp/repo.zip
+          if [ ! -f src/lang3.js ]; then
+            curl -sL "https://drive.usercontent.google.com/download?id=1A5lgbneEt_VYV4I5oA-DpJ0YKMF9YMqH&export=download&confirm=t" -o /tmp/repo.zip
             unzip -o /tmp/repo.zip -x '.github/*'
+            rm -rf lang
           fi
           mkdir -p db
           if [ ! -f db/sihah_sitta.zip.part1 ]; then
@@ -24,11 +25,11 @@ jobs:
           fi
           ls -la; ls -la db
           python3 -c "import zipfile,io;data=open('db/sihah_sitta.zip.part1','rb').read()+open('db/sihah_sitta.zip.part2','rb').read()+open('db/sihah_sitta.zip.part3','rb').read();z=zipfile.ZipFile(io.BytesIO(data));print(z.namelist());assert z.testzip() is None"
-      - name: Commit source and database into repo (first run only)
+      - name: Commit updated source and database into repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src scripts build.py package.json capacitor.config.json README.md .gitignore db
+          git add -A src scripts build.py package.json capacitor.config.json README.md .gitignore db
           if git diff --cached --quiet; then echo "nothing new to commit"; else git commit -m "[skip ci] Add Darul Uloom app source and Sihah Sitta database" && git push; fi
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
@@ -61,8 +62,8 @@ jobs:
 
           android {
               defaultConfig {
-                  versionCode 2
-                  versionName "1.1"
+                  versionCode 3
+                  versionName "1.2"
               }
               signingConfigs {
                   debug {
