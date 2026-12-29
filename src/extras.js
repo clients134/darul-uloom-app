@@ -72,11 +72,11 @@ loadSurah=async n=>{const box=$('#ay'),q=await quran();if(!box?.isConnected)retu
  box.innerHTML=(OFF[n]?ayat(OFF[n]):'')+'<p class="mu center pad">Poora Quran abhi download nahi hua. Internet on karein.</p>';getQuran()};
 
 /* ---- duas: built-in, Quranic (read from the downloaded Quran), and the user's own ---- */
-const QD='2:127,2:201,2:250,2:286,3:8,3:16,3:53,3:147,3:191,3:193,3:194,7:23,7:126,10:85,14:40,14:41,17:24,17:80,18:10,20:25,20:114,21:83,21:87,21:89,23:97,23:109,23:118,25:65,25:74,26:83,27:19,28:24,40:7,46:15,59:10,60:4,66:8'.split(',');
+const QD='1:6,2:127,2:152,2:201,2:250,2:286,3:8,3:16,3:26,3:38,3:53,3:147,3:173,3:191,3:193,3:194,7:23,7:126,7:156,10:85,11:47,12:101,14:35,14:37,14:40,14:41,17:24,17:80,18:10,19:4,20:25,20:26,20:27,20:28,20:114,21:83,21:87,21:89,23:29,23:97,23:109,23:118,25:65,25:74,26:83,26:84,26:85,27:19,28:16,28:21,28:24,29:30,37:100,40:7,40:44,43:13,46:15,54:10,59:10,60:4,60:5,66:8,71:28'.split(',');
 let dt=0;
 const duaCard=(title,ar,ur,btn)=>`<div class="al pad gap"><div class="between"><b>${title}</b>${btn}</div><div class="ar">${esc(ar)}</div>${ur?`<div class="urd">${esc(ur)}</div>`:''}</div>`;
 V.dua=()=>{setTimeout(async()=>{if(!qmem&&await quran()&&dt===1)render(true)});const mine=S.get('duax',[]);let body='';
- if(dt===0)body=DUA.map((d,i)=>duaCard(d[0],d[1],'',ib('share',`share(DUA[${i}][1])`,'Share'))).join('');
+ if(dt===0)body=DUA.map((d,i)=>duaCard(d[0],d[1],['ur','ar','pa','fa','ps','sd'].includes(lang())?(d[2]||''):tr(d[3]||d[2]||''),ib('share',`share(DUA[${i}][1])`,'Share'))).join('');
  if(dt===1)body=qmem?QD.map(r=>{const[s,a]=r.split(':');return duaCard(`${SUR[s-1][0]} ${r}`,qmem.a[s-1][a-1],qmem.u[s-1][a-1],'')}).join(''):`<p class="mu center pad">Qurani duain poora Quran download hone ke baad yahan aayengi.</p><div data-q>${qStatus()}</div>`;
  if(dt===2)body=mine.map(d=>duaCard(esc(d.n),d.ar,d.ur,ib('close',`delDua('${d.id}')`,'Delete'))).join('')+`<button class="btn" onclick="duaSheet()">${ic('plus')}Apni dua shamil karein</button>`;
  return head(T('duas'),'Ulama se tasdeeq karwayein',true,ib('pen','fontSheet()','Likhai')+addBtn('duaSheet()'))+`<div class="seg al">${['Masnoon','Qurani ('+QD.length+')','Meri ('+mine.length+')'].map((x,i)=>`<button class="${dt===i?'on':''}" onclick="dt=${i};render(true)">${x}</button>`).join('')}</div>${body}`};
