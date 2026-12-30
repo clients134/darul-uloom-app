@@ -438,3 +438,46 @@ V.browser=()=>{
   <button onclick="document.getElementById('aqq').focus()" aria-label="Search" style="background:linear-gradient(135deg,var(--g1),var(--g2));border:0;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer">⌕</button>
   <button onclick="aqList('h')" aria-label="Tabs" style="background:none;border:0;color:var(--tx);font-size:20px;cursor:pointer">▣</button>
   <button onclick="aqMark()" aria-label="Menu" style="background:none;border:0;color:var(--tx);font-size:22px;cursor:pointer">⋮</button></div>`};
+
+/* ---- Premium icons + Darul Uloom ultra search engine ---- */
+const AQICON={
+YouTube:'<svg viewBox="0 0 48 48" width="34" height="34"><rect x="4" y="10" width="40" height="28" rx="8" fill="#ff0000"/><path d="M20 17l14 7-14 7z" fill="#fff"/></svg>',
+Facebook:'<svg viewBox="0 0 48 48" width="34" height="34"><circle cx="24" cy="24" r="20" fill="#1877f2"/><path d="M30 24h-5v16h-7V24h-4v-6h4v-4c0-4 2-7 7-7h5v6h-3c-2 0-2 1-2 2v3h5z" fill="#fff"/></svg>',
+Instagram:'<svg viewBox="0 0 48 48" width="34" height="34"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".5" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="6" y="6" width="36" height="36" rx="11" fill="url(#ig)"/><circle cx="24" cy="24" r="8" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="35" cy="13" r="2.6" fill="#fff"/></svg>',
+Google:'<svg viewBox="0 0 48 48" width="34" height="34"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>',
+Wikipedia:'<svg viewBox="0 0 48 48" width="34" height="34"><circle cx="24" cy="24" r="20" fill="#fff" stroke="#ccc"/><text x="24" y="33" font-size="24" font-family="Georgia,serif" text-anchor="middle" fill="#111">W</text></svg>',
+'Quran.com':'<svg viewBox="0 0 48 48" width="34" height="34"><rect x="6" y="6" width="36" height="36" rx="10" fill="#0a7d4f"/><path d="M24 13c-3-2.4-7-3-11-3v25c4 0 8 .6 11 3 3-2.4 7-3 11-3V10c-4 0-8 .6-11 3z" fill="#fff"/><path d="M24 13v25" stroke="#0a7d4f" stroke-width="2"/></svg>',
+'Sunnah.com':'<svg viewBox="0 0 48 48" width="34" height="34"><rect x="6" y="6" width="36" height="36" rx="10" fill="#8a6d1f"/><path d="M32 10a15 15 0 1 0 6 24A17 17 0 0 1 32 10z" fill="#ffd95e"/></svg>',
+'Dawat-e-Islami':'<svg viewBox="0 0 48 48" width="34" height="34"><rect x="6" y="6" width="36" height="36" rx="10" fill="#0f766e"/><path d="M24 8l3 6 7-2-3 7 7 3-7 3 3 7-7-2-3 6-3-6-7 2 3-7-7-3 7-3-3-7 7 2z" fill="#fff"/></svg>',
+'BBC Urdu':'<svg viewBox="0 0 48 48" width="34" height="34"><rect x="4" y="12" width="40" height="24" rx="4" fill="#b80000"/><text x="24" y="29" font-size="13" font-weight="bold" font-family="Arial" text-anchor="middle" fill="#fff">BBC</text></svg>',
+'Geo News':'<svg viewBox="0 0 48 48" width="34" height="34"><circle cx="24" cy="24" r="20" fill="#1d4ed8"/><text x="24" y="30" font-size="15" font-weight="bold" font-family="Arial" text-anchor="middle" fill="#fff">GEO</text></svg>',
+'WhatsApp Web':'<svg viewBox="0 0 48 48" width="34" height="34"><circle cx="24" cy="24" r="20" fill="#25d366"/><path d="M24 11a13 13 0 0 0-11 20L11 38l7.2-2A13 13 0 1 0 24 11zm6.4 18.2c-.3.8-1.6 1.5-2.3 1.6-2 .3-4.5-.4-7-2.6-2.4-2.1-3.9-4.9-3.8-6.7 0-.7.8-1.9 1.5-1.9h.6l1 2.3-.7 1c.8 1.6 2.4 3.2 4 3.9l1-.8 2.4 1.1c.1.5-.5 1.4-.7 2.1z" fill="#fff"/></svg>',
+X:'<svg viewBox="0 0 48 48" width="34" height="34"><rect x="6" y="6" width="36" height="36" rx="10" fill="#111"/><path d="M15 13h5l5 7 5-7h4l-7.4 9.6L34 35h-5l-5.4-7.6L18 35h-4l8-10.4z" fill="#fff"/></svg>'};
+async function aqSearch(q){const box=document.getElementById('aqweb');if(!box)return;
+ box.innerHTML='<p class="mu center pad">Darul Uloom Search results la raha hai…</p>';
+ const rec=aqLoad('bsearch');rec.unshift(q);aqStore('bsearch',[...new Set(rec)].slice(0,10));
+ try{const r=await fetch('https://lite.duckduckgo.com/lite/?q='+encodeURIComponent(q));
+  const html=await r.text();const doc=new DOMParser().parseFromString(html,'text/html');
+  const links=[...doc.querySelectorAll('a.result-link')];
+  const snips=[...doc.querySelectorAll('td.result-snippet')];
+  if(!links.length)throw new Error('khaali');
+  box.innerHTML=`<div class="al pad"><b>Darul Uloom Search</b> <span class="mu">— ${esc(q)} ke ${links.length} results</span></div>`
+   +links.map((a,i)=>{let u=a.getAttribute('href')||'';
+     const m=u.match(/uddg=([^&]+)/);if(m)u=decodeURIComponent(m[1]);
+     let host='';try{host=new URL(u).hostname}catch(e){}
+     return `<div class="al" style="margin:8px 14px;padding:14px;border-radius:16px;background:var(--s2);border:1px solid var(--bd);cursor:pointer" onclick="aqOpen('${esc(u)}','${esc(a.textContent.trim())}')">
+      <div style="display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800">${esc((host[0]||'D').toUpperCase())}</span>
+      <span class="mu" style="font-size:13px">${esc(host)}</span></div>
+      <div style="font-size:17px;font-weight:700;color:var(--ac);margin-top:6px">${esc(a.textContent.trim())}</div>
+      <div class="mu" style="font-size:14px;margin-top:3px">${esc((snips[i]?snips[i].textContent:'').trim())}</div></div>`}).join('');
+  box.scrollIntoView({behavior:'smooth'})}
+ catch(e){aqOpen('https://html.duckduckgo.com/html/?q='+encodeURIComponent(q),q)}}
+{const aqGoBase=aqGo;aqGo=function(q){q=(q||'').trim();if(!q)return;
+ if(/^https?:\/\//i.test(q)||/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q))return aqGoBase(q);
+ aqSearch(q)}}
+{const browserBase=V.browser;V.browser=function(){let h=browserBase();
+ Object.keys(AQICON).forEach(name=>{h=h.replace(new RegExp('(<span style="width:56px;height:56px[^>]*>)[^<]*(</span>\\s*<span style="font-size:12px">'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'</span>)'),'$1'+AQICON[name]+'$2')});
+ const rec=aqLoad('bsearch');
+ if(rec.length)h=h.replace('<div id="aqweb"','<div class="al" style="padding:4px 16px"><span class="mu" style="font-size:13px">Recent searches: </span>'
+  +rec.map(r=>`<button onclick="aqGo('${esc(r)}')" style="margin:2px;padding:6px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);cursor:pointer">${esc(r)}</button>`).join('')+'</div><div id="aqweb"');
+ return h}}
