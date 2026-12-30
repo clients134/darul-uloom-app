@@ -530,3 +530,28 @@ function aqSuggest(v){const box=document.getElementById('aqsug');if(!box)return;
  h=h.replace('<div class="al" style="display:grid;grid-template-columns:repeat(4,1fr)',
   '<div class="al" style="margin:0 14px;border-radius:16px;background:var(--s2);border:1px solid var(--bd);overflow:hidden" id="aqsug"></div><div class="al" style="display:grid;grid-template-columns:repeat(4,1fr)');
  return h}}
+
+/* ---- Browser khatam, apna Islami Feed (Rehman order) ---- */
+V.browser=function(){
+ const day=Math.floor(Date.now()/86400000);
+ const dua=DUA[day%DUA.length];
+ const usool=USOOL[day%USOOL.length];
+ const aq=AQBOOKS.filter(b=>b.ci===0);
+ const card=(tag,title,body,fn)=>`<div class="al" style="margin:10px 14px;padding:18px;border-radius:20px;background:var(--s2);border:1px solid var(--bd);box-shadow:0 6px 20px rgba(0,0,0,.07);${fn?'cursor:pointer':''}" ${fn?`onclick="${fn}"`:''}>
+  <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font-size:12px;font-weight:800">${tag}</span>
+  <div style="font-size:19px;font-weight:800;margin-top:10px">${title}</div>
+  <div style="margin-top:6px;line-height:1.7">${body}</div></div>`;
+ return `<div class="al" style="text-align:center;padding:24px 16px 4px">
+  <div style="font-size:42px;font-weight:900;background:linear-gradient(90deg,var(--g1),var(--ac),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent">Darul Uloom</div>
+  <div class="mu">Chishtia Rizvia Feed — sirf Islami, haya wala data</div></div>`
+ +card('Roz ki Dua',esc(tr(dua[0])),`<div class="ar" style="font-size:24px;line-height:2;text-align:right">${esc(dua[1])}</div><p class="mu">${esc(tr(dua[3]||dua[2]))}</p>`,"go('dua')")
+ +card('Maslak ka Usool',esc(tr(usool[0])),esc(tr(usool[1])),"go('feat',0)")
+ +h2('Aqaid ki Kitabein')
+ +aq.map(b=>card('Kitab',esc(tr(b.t)),esc(tr(b.a))+' — '+aqPages(b).length+' safhe',`openBook('${b.id}')`)).join('')
+ +card('Quran Pak','Kanzul Iman tarjume ke saath','Tilawat, tarjuma aur tafseer app ke andar.',"tab('quran')")
+ +card('Kutub Khana','Islami kitabein','Fatawa Razvia, Bahar-e-Shariat aur doosri asal kitabein.',"tab('books')")};
+{const renderFeedBase=render;render=function(keep){renderFeedBase(keep);
+ const nav=document.querySelector('nav');if(!nav)return;
+ const btns=nav.querySelectorAll('button');const last=btns[btns.length-1];if(!last)return;
+ const sp=last.querySelector('span');if(sp)sp.textContent='Feed';
+ last.setAttribute('aria-label','feed')}}
