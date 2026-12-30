@@ -456,7 +456,7 @@ X:'<svg viewBox="0 0 48 48" width="34" height="34"><rect x="6" y="6" width="36" 
 async function aqSearch(q){const box=document.getElementById('aqweb');if(!box)return;
  box.innerHTML='<p class="mu center pad">Darul Uloom Search results la raha hai…</p>';
  const rec=aqLoad('bsearch');rec.unshift(q);aqStore('bsearch',[...new Set(rec)].slice(0,10));
- try{const r=await fetch('https://lite.duckduckgo.com/lite/?q='+encodeURIComponent(q));
+ try{const r=await fetch('https://lite.duckduckgo.com/lite/?kp=1&q='+encodeURIComponent(q));
   const html=await r.text();const doc=new DOMParser().parseFromString(html,'text/html');
   const links=[...doc.querySelectorAll('a.result-link')];
   const snips=[...doc.querySelectorAll('td.result-snippet')];
@@ -480,4 +480,32 @@ async function aqSearch(q){const box=document.getElementById('aqweb');if(!box)re
  const rec=aqLoad('bsearch');
  if(rec.length)h=h.replace('<div id="aqweb"','<div class="al" style="padding:4px 16px"><span class="mu" style="font-size:13px">Recent searches: </span>'
   +rec.map(r=>`<button onclick="aqGo('${esc(r)}')" style="margin:2px;padding:6px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);cursor:pointer">${esc(r)}</button>`).join('')+'</div><div id="aqweb"');
+ return h}}
+
+/* ---- Premium UI icons + haya filter (sirf Islami saaf data) ---- */
+const AQSVG={
+search:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
+back:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg>',
+fwd:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg>',
+tabs:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>',
+menu:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg>',
+bookmark:'<svg viewBox="0 0 24 24" width="28" height="28" fill="#fff"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+history:'<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 5v5h5"/><path d="M4.5 10a8 8 0 1 1-.5 5"/><path d="M12 8v4l3 2"/></svg>',
+star:'<svg viewBox="0 0 24 24" width="28" height="28" fill="#fff"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>'};
+const AQBAD=['porn','xxx','sex video','adult video','nude','naked','erotic','hentai','onlyfans','xvideos','xnxx','pornhub','redtube','youporn','brazzers','behayai','gandi video','mujra','item song','bikini','lingerie','hot girl','sexy girl','dance video girl'];
+function aqBadText(s){s=(' '+(s||'')+' ').toLowerCase();return AQBAD.some(w=>s.includes(w))}
+function aqBlocked(){const box=document.getElementById('aqweb');
+ if(box)box.innerHTML='<div class="al pad" style="text-align:center"><div style="font-size:44px">🛡️</div><b>Ye content band hai</b><p class="mu">Darul Uloom Browser me sirf Islami aur haya wala saaf data khulta hai. Adult aur behaya content block hai.</p></div>';
+ toast('Ye content Darul Uloom Browser me band hai')}
+{const aqOpenBase=aqOpen;aqOpen=function(url,label){
+ if(aqBadText(url)||aqBadText(label))return aqBlocked();
+ if(/youtube\.com/.test(url)&&!/[?&]restrict=/.test(url))url+=(url.includes('?')?'&':'?')+'restrict=1';
+ return aqOpenBase(url,label)}}
+{const aqSearchBase=aqSearch;aqSearch=function(q){
+ if(aqBadText(q))return aqBlocked();return aqSearchBase(q)}}
+{const browserBase2=V.browser;V.browser=function(){let h=browserBase2();
+ h=h.replaceAll('⌕',AQSVG.search).replace('>‹<','>'+AQSVG.back+'<')
+  .replace('>›<','>'+AQSVG.fwd+'<').replace('>▣<','>'+AQSVG.tabs+'<')
+  .replace('>⋮<','>'+AQSVG.menu+'<').replace('🔖',AQSVG.bookmark)
+  .replace('🕘',AQSVG.history).replace('⭐',AQSVG.star);
  return h}}
