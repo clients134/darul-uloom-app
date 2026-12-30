@@ -555,3 +555,178 @@ V.browser=function(){
  const btns=nav.querySelectorAll('button');const last=btns[btns.length-1];if(!last)return;
  const sp=last.querySelector('span');if(sp)sp.textContent='Feed';
  last.setAttribute('aria-label','feed')}}
+
+/* ---- Naya Feed setup: left bar, reels/long/post (Rehman design) ---- */
+let aqFeedTab='home';
+function aqFeedSet(t){aqFeedTab=t;render(true)}
+V.browser=function(){
+ const ico=(t,label,svg)=>`<button onclick="aqFeedSet('${t}')" style="width:52px;height:52px;border-radius:16px;border:1px solid var(--bd);cursor:pointer;display:flex;align-items:center;justify-content:center;color:${aqFeedTab===t?'#fff':'var(--tx)'};background:${aqFeedTab===t?'linear-gradient(135deg,var(--g1),var(--g2))':'var(--s2)'}" aria-label="${label}">${svg}</button>
+  <div style="font-size:10px;text-align:center;margin-top:3px">${label}</div>`;
+ const S={
+ profile:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>',
+ long:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>',
+ short:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M10.5 9l4 3-4 3z" fill="currentColor"/></svg>',
+ upload:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 20h16"/></svg>',
+ post:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>'};
+ const sample=[
+  ['short','Naat Sharif — Short Reel','Darul Uloom Chishtia Rizvia','#naat #islam'],
+  ['long','Bayan — Long Video','Darul Uloom Chishtia Rizvia','#bayan #deen'],
+  ['post','Roz ki Dua — Post','Darul Uloom Chishtia Rizvia','#dua'],
+  ['short','Tilawat — Short Reel','Darul Uloom Chishtia Rizvia','#quran'],
+  ['long','Dars-e-Quran — Long Video','Darul Uloom Chishtia Rizvia','#dars']];
+ const list=aqFeedTab==='home'?sample:sample.filter(x=>x[0]===aqFeedTab);
+ const cards=aqFeedTab==='profile'?aqProfileHtml()
+  :(list.length?list.map(x=>`<div style="margin:10px 12px;border-radius:20px;overflow:hidden;background:var(--s2);border:1px solid var(--bd);box-shadow:0 6px 20px rgba(0,0,0,.07)">
+     <div style="height:${x[0]==='short'?'300px':'190px'};background:linear-gradient(150deg,var(--g1),var(--ac),var(--g2));display:flex;align-items:center;justify-content:center;color:#fff">
+      <span style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:26px">▶</span></div>
+     <div style="padding:14px"><b>${x[1]}</b><div class="mu" style="font-size:13px;margin-top:3px">${x[2]} • ${x[3]}</div></div></div>`).join('')
+    :'<p class="mu center pad">Is qisam ka content jald ayega.</p>');
+ return `<div class="al" style="text-align:center;padding:22px 16px 8px">
+   <div style="font-size:46px;font-weight:900;line-height:1.05;background:linear-gradient(90deg,var(--g1),var(--ac),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent">Darul Uloom</div>
+   <div style="font-size:19px;font-weight:700;margin-top:2px">Chishtia Rizvia</div></div>
+  <div style="display:flex;gap:8px;align-items:flex-start;padding:4px 8px">
+   <div class="al" style="position:sticky;top:10px;display:flex;flex-direction:column;gap:10px;padding:8px 4px">
+    <div>${ico('profile','Profile',S.profile)}</div><div>${ico('long','Long',S.long)}</div>
+    <div>${ico('short','Short',S.short)}</div><div>${ico('upload','Upload',S.upload)}</div>
+    <div>${ico('post','Post',S.post)}</div></div>
+   <div style="flex:1;min-width:0">${cards}</div></div>`};
+
+/* ---- Feed v2: gol corner, dark shadow, profile, like/comment/hype/share, upload khatam ---- */
+let aqProf=null; try{aqProf=JSON.parse(localStorage.getItem('du_feedprof')||'null')}catch(e){}
+let aqLikes={}; try{aqLikes=JSON.parse(localStorage.getItem('du_feedlikes')||'{}')}catch(e){}
+function aqSaveProf(){localStorage.setItem('du_feedprof',JSON.stringify(aqProf));render(true)}
+function aqProfSet(k,v){aqProf=aqProf||{};aqProf[k]=v;aqSaveProf()}
+function aqProfPic(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{aqProf=aqProf||{};aqProf.pic=r.result;aqSaveProf()};r.readAsDataURL(f)}
+function aqLike(id,kind){aqLikes[id]=aqLikes[id]||{};aqLikes[id][kind]=(aqLikes[id][kind]||0)+1;localStorage.setItem('du_feedlikes',JSON.stringify(aqLikes));render(true)}
+function aqComment(id){const t=prompt('Comment likhein');if(!t)return;aqLikes[id]=aqLikes[id]||{};aqLikes[id].comments=aqLikes[id].comments||[];aqLikes[id].comments.push({n:(aqProf&&aqProf.name)||'Mehman',t});localStorage.setItem('du_feedlikes',JSON.stringify(aqLikes));render(true)}
+function aqShare(title){if(navigator.share)navigator.share({title,text:title+' — Darul Uloom Chishtia Rizvia'});else toast('Share link copy ho gaya')}
+V.browser=function(){
+ const aqcss='<style>.aqact:active{transform:scale(.92);box-shadow:0 4px 10px rgba(0,0,0,.25)}</style>';
+ const R='border-radius:28px;box-shadow:0 18px 38px rgba(0,0,0,.28)';
+ const ico=(t,label,svg)=>`<button onclick="aqFeedSet('${t}')" style="width:54px;height:54px;border-radius:20px;border:1px solid var(--bd);cursor:pointer;display:flex;align-items:center;justify-content:center;color:${aqFeedTab===t?'#fff':'var(--tx)'};background:${aqFeedTab===t?'linear-gradient(135deg,var(--g1),var(--g2))':'var(--s2)'};box-shadow:0 10px 22px rgba(0,0,0,.25)" aria-label="${label}">${svg}</button>
+  <div style="font-size:10px;text-align:center;margin-top:3px">${label}</div>`;
+ const S={
+ profile:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>',
+ long:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>',
+ short:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="3" width="10" height="18" rx="4"/><path d="M10.5 9l4 3-4 3z" fill="currentColor"/></svg>',
+ post:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>'};
+ const sample=[
+  ['v1','short','Naat Sharif — Short Reel','#naat #islam'],
+  ['v2','long','Bayan — Long Video','#bayan #deen'],
+  ['v3','post','Roz ki Dua — Post','#dua'],
+  ['v4','short','Tilawat — Short Reel','#quran'],
+  ['v5','long','Dars-e-Quran — Long Video','#dars']];
+ const all=(typeof aqDbContent!=='undefined'&&aqDbContent&&aqDbContent.length)?aqDbContent:sample;const list=aqFeedTab==='home'?all:all.filter(x=>x[1]===aqFeedTab);
+ const act=(id,title)=>{const L=aqLikes[id]||{};
+  const ic={
+   like:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.8 5.1 4.8 7.7 4.8c1.7 0 3.3.9 4.3 2.3 1-1.4 2.6-2.3 4.3-2.3 2.6 0 4.7 2 4.7 4.8 0 3.7-3 6.9-9 10.9z"/></svg>',
+   comment:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 10.5h7M8.5 13.5h4"/></svg>',
+   hype:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.8 3.2-.6 5-2 6.6C8.7 11 7.5 12.4 7.5 14.5a4.5 4.5 0 0 0 9 0c0-1.6-.7-2.9-1.6-4.2-.3 1-.9 1.7-1.7 2.2.4-3-.3-6.4-1.2-9.5z"/><path d="M6.5 15.5A6.5 6.5 0 1 0 17.5 15"/></svg>',
+   share:'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5.5 20 12l-7 6.5v-4C7 14.5 4.5 16.5 3 20c.3-6.5 3.5-10.5 10-11z"/></svg>'};
+  const cols={Like:'#e11d63,#ff7a59',Comment:'#2563eb,#06b6d4',Hype:'#f59e0b,#ef4444',Share:'#059669,#84cc16'};
+  const b=(fn,icon,label,n)=>`<button class="aqact" onclick="${fn}" style="flex:1;padding:10px 2px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.55);background:linear-gradient(160deg,rgba(255,255,255,.85),var(--s2) 55%);color:var(--tx);font-weight:800;font-size:12px;box-shadow:0 12px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.9);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease">
+   <span style="width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.95),rgba(255,255,255,.25) 34%,transparent 55%),linear-gradient(145deg,${cols[label]});box-shadow:0 10px 20px rgba(0,0,0,.34),inset 0 3px 5px rgba(255,255,255,.65),inset 0 -6px 10px rgba(0,0,0,.28);text-shadow:0 2px 4px rgba(0,0,0,.35)">${icon}</span>
+   <span>${label}${n?` <span style="background:linear-gradient(135deg,${cols[label]});color:#fff;border-radius:999px;padding:1px 7px;font-size:11px">${n}</span>`:''}</span></button>`;
+  return `<div style="display:flex;gap:8px;padding:0 14px 14px">${b(`aqLike('${id}','like')`,ic.like,'Like',L.like)}${b(`aqComment('${id}')`,ic.comment,'Comment',(L.comments||[]).length)}${b(`aqLike('${id}','hype')`,ic.hype,'Hype',L.hype)}${b(`aqShare('${title}')`,ic.share,'Share','')}</div>
+  ${(L.comments||[]).map(c=>`<div style="padding:0 16px 8px;font-size:13px"><b>${c.n}</b> ${c.t}</div>`).join('')}`};
+ const inp=(k,ph,type)=>`<input type="${type||'text'}" placeholder="${ph}" value="${(aqProf&&aqProf[k])||''}" onchange="aqProfSet('${k}',this.value)" style="width:100%;padding:14px;border-radius:18px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);margin-top:10px;box-sizing:border-box">`;
+ const cards=aqFeedTab==='profile'
+  ?`<div style="margin:10px 12px;padding:22px;background:var(--s2);border:1px solid var(--bd);${R}">
+    <label style="display:block;width:104px;height:104px;margin:auto;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.3)">
+     ${aqProf&&aqProf.pic?`<img src="${aqProf.pic}" style="width:100%;height:100%;object-fit:cover">`:`<span style="display:flex;height:100%;align-items:center;justify-content:center">${S.profile}</span>`}
+     <input type="file" accept="image/*" hidden onchange="aqProfPic(this)"></label>
+    <h2 style="text-align:center;margin:12px 0 2px">${(aqProf&&aqProf.name)||'Apna naam likhein'}</h2>
+    <p class="mu" style="text-align:center;margin:0">@${(aqProf&&aqProf.id)||'darululoom'} • ${(aqProf&&aqProf.email)||'Gmail login baqi hai'}</p>
+    <p style="text-align:center">${(aqProf&&aqProf.desc)||'Profile description yahan ayegi'}</p>
+    <button class="btn" style="margin-top:16px;background:#fff;color:#222;border:1px solid var(--bd);box-shadow:0 10px 22px rgba(0,0,0,.18)" onclick="aqGoogleLogin()"><b style="color:#4285f4">G</b> Google Login</button>
+    ${inp('email','Gmail','email')}
+    <input type="password" placeholder="Password" id="aqpass" style="width:100%;padding:14px;border-radius:18px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);margin-top:10px;box-sizing:border-box">
+    <button class="btn gold" style="margin-top:12px" onclick="aqEmailLogin()">Gmail Login</button>
+    ${inp('name','Poora naam')}${inp('id','ID / username')}${inp('desc','Description')}${inp('phone','Mobile number','tel')}${inp('city','Sheher')}${inp('country','Mulk')}${inp('madrasa','Madrasa / School')}${inp('class','Class / Darja')}${inp('dob','Tareekh-e-paidaish','date')}${inp('address','Pata')}
+    <button class="btn gold" style="margin-top:14px" onclick="toast('Profile save ho gayi')">Profile Save Karein</button>
+    <p class="mu" style="font-size:12px;text-align:center">Login, history aur downloads database judne par sab ko nazar ayenge.</p></div>`
+  :(list.length?list.map(x=>`<div style="margin:12px;border-radius:28px;overflow:hidden;background:var(--s2);border:1px solid var(--bd);box-shadow:0 18px 38px rgba(0,0,0,.28)">
+     <div style="height:${x[1]==='short'?'320px':'200px'};background:linear-gradient(150deg,var(--g1),var(--ac),var(--g2));display:flex;align-items:center;justify-content:center;color:#fff">
+      ${(()=>{const m=(x[4]||'').match(/(?:watch\?v=|shorts\/|youtu\.be\/)([\w-]{6,})/);return m?`<iframe src="https://www.youtube.com/embed/${m[1]}?rel=0" style="width:100%;height:100%;border:0" allowfullscreen loading="lazy"></iframe>`:x[5]?`<img src="${x[5]}" style="width:100%;height:100%;object-fit:cover">`:x[1]==='post'
+        ?'<span style="width:76px;height:76px;border-radius:24px;background:rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px rgba(0,0,0,.3)"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.8"/><path d="m5 19 5-5 3 3 3-3 3 3"/></svg></span>'
+        :'<span style="width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center;font-size:27px;box-shadow:0 12px 26px rgba(0,0,0,.3)">▶</span>'})()}</div>
+     <div style="padding:16px 16px 10px"><b>${x[2]}</b><div class="mu" style="font-size:13px;margin-top:3px">Darul Uloom Chishtia Rizvia • ${x[3]}</div></div>
+     ${act(x[0],x[2])}</div>`).join('')
+    :'<p class="mu center pad">Is qisam ka content jald ayega.</p>');
+ return aqcss+`<div class="al" style="text-align:center;margin:16px 14px 10px;padding:22px 16px 16px;background:var(--s2);border:1px solid var(--bd);${R}">
+   <div style="font-size:46px;font-weight:900;line-height:1.05;background:linear-gradient(90deg,var(--g1),var(--ac),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent">Darul Uloom</div>
+   <div style="font-size:19px;font-weight:700;margin-top:2px">Chishtia Rizvia</div></div>
+  <div style="display:flex;gap:8px;align-items:flex-start;padding:4px 8px">
+   <div class="al" style="position:sticky;top:10px;display:flex;flex-direction:column;gap:12px;padding:12px 7px;background:var(--s2);border:1px solid var(--bd);border-radius:28px;box-shadow:0 18px 38px rgba(0,0,0,.3)">
+    <div>${ico('profile','Profile',S.profile)}</div><div>${ico('long','Long',S.long)}</div>
+    <div>${ico('short','Short',S.short)}</div><div>${ico('post','Post',S.post)}</div></div>
+   <div style="flex:1;min-width:0">${cards}</div></div>`};
+
+/* ---- Login system: Google + Gmail, Supabase database se judne ke liye tayyar ---- */
+let AQSB={url:'https://petucimrhtjlzwrgmncp.supabase.co',anon:'sb_publishable_kvfRenawIzgFx3TtEKXUpg_LhX4vzpI'};
+async function aqSbAuth(path,body){const r=await fetch(AQSB.url+'/auth/v1/'+path,{method:'POST',headers:{'apikey':AQSB.anon,'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+async function aqEmailLogin(){const email=(aqProf&&aqProf.email)||'';const pass=(document.getElementById('aqpass')||{}).value||'';
+ if(!email||!pass){toast('Gmail aur password likhein');return}
+ if(!AQSB.url){toast('Database jud raha hai, login jald chalega');return}
+ let d=await aqSbAuth('token?grant_type=password',{email,password:pass});
+ if(!d.access_token)d=await aqSbAuth('signup',{email,password:pass});
+ if(d.access_token){localStorage.setItem('du_feedtoken',d.access_token);toast('Login ho gaya')}else toast('Login nahi hua, dobara try karein')}
+function aqGoogleLogin(){if(!AQSB.url){toast('Database jud raha hai, Google login jald chalega');return}
+ location.href=AQSB.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.href)}
+
+/* Database se content aur gintee */
+let aqDbContent=null,aqDbCounts={};
+async function aqLoadDb(){try{
+ const h={'apikey':AQSB.anon,'Authorization':'Bearer '+(localStorage.getItem('du_feedtoken')||AQSB.anon)};
+ const c=await (await fetch(AQSB.url+'/rest/v1/content?select=*&order=created_at.desc',{headers:h})).json();
+ if(Array.isArray(c)&&c.length)aqDbContent=c.map(x=>['db'+x.id,x.kind,x.title,x.hashtags||'',x.link||'',x.thumbnail||'']);
+ for(const t of ['likes','hypes','comments','shares']){const r=await (await fetch(AQSB.url+'/rest/v1/'+t+'?select=content_id',{headers:h})).json();
+  if(Array.isArray(r))r.forEach(x=>{aqDbCounts['db'+x.content_id]=aqDbCounts['db'+x.content_id]||{};aqDbCounts['db'+x.content_id][t]=(aqDbCounts['db'+x.content_id][t]||0)+1})}
+ if(aqDbContent)render(true)}catch(e){}}
+setTimeout(aqLoadDb,1500);
+
+/* Kutub: saari kitabein hata di gayin (Rehman order) */
+V.books=function(){return `<div class="pad center"><h2>Kutub</h2><p class="mu">Kitabein jald ayengi.</p></div>`};
+
+/* ---- Advanced Profile System ---- */
+let aqProfTab='posts';
+function aqProfSetTab(t){aqProfTab=t;render(true)}
+function aqLogout(){localStorage.removeItem('du_feedtoken');toast('Logout ho gaya');render(true)}
+async function aqSaveProfileDb(){const tok=localStorage.getItem('du_feedtoken');if(!tok){toast('Pehle login karein');return}
+ try{const u=await (await fetch(AQSB.url+'/auth/v1/user',{headers:{'apikey':AQSB.anon,'Authorization':'Bearer '+tok}})).json();
+  const r=await fetch(AQSB.url+'/rest/v1/profiles',{method:'POST',headers:{'apikey':AQSB.anon,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({id:u.id,email:u.email,name:(aqProf&&aqProf.name)||'',username:(aqProf&&aqProf.id)||'',description:(aqProf&&aqProf.desc)||'',avatar_url:''})});
+  toast(r.ok?'Profile database me save ho gayi, sab ko nazar ayegi':'Save nahi hua, dobara try karein')}catch(e){toast('Save nahi hua')}}
+(function(){const m=location.hash.match(/access_token=([^&]+)/);if(m){localStorage.setItem('du_feedtoken',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('Google Login ho gaya'),800)}})();
+function aqProfileHtml(){
+ const logged=!!localStorage.getItem('du_feedtoken');
+ const likes=Object.values(aqLikes).reduce((a,x)=>a+(x.like||0),0);
+ const hypes=Object.values(aqLikes).reduce((a,x)=>a+(x.hype||0),0);
+ const comments=Object.values(aqLikes).reduce((a,x)=>a+((x.comments||[]).length),0);
+ const inp=(k,ph,type)=>`<input type="${type||'text'}" placeholder="${ph}" value="${(aqProf&&aqProf[k])||''}" onchange="aqProfSet('${k}',this.value)" style="width:100%;padding:14px;border-radius:18px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);margin-top:10px;box-sizing:border-box">`;
+ const stat=(n,l)=>`<div style="flex:1;text-align:center;padding:12px 4px;border-radius:20px;background:var(--s2);border:1px solid var(--bd);box-shadow:0 12px 24px rgba(0,0,0,.22)"><b style="font-size:19px">${n}</b><div class="mu" style="font-size:12px">${l}</div></div>`;
+ const ptab=(t,l)=>`<button onclick="aqProfSetTab('${t}')" style="flex:1;padding:11px 4px;border-radius:16px;border:1px solid var(--bd);cursor:pointer;font-weight:700;color:${aqProfTab===t?'#fff':'var(--tx)'};background:${aqProfTab===t?'linear-gradient(135deg,var(--g1),var(--g2))':'var(--s2)'};box-shadow:0 10px 20px rgba(0,0,0,.22)">${l}</button>`;
+ const tabBody=aqProfTab==='history'?'<p class="mu center">Dekhi hui videos yahan ayengi.</p>'
+  :aqProfTab==='downloads'?'<p class="mu center">Download ki hui cheezein yahan ayengi.</p>'
+  :aqProfTab==='liked'?`<p class="mu center">Pasand ki hui posts: ${likes}</p>`
+  :'<p class="mu center">Aap ki posts yahan ayengi. Content sirf Darul Uloom dalta hai.</p>';
+ return `<div style="margin:12px;border-radius:28px;overflow:hidden;background:var(--s2);border:1px solid var(--bd);box-shadow:0 18px 38px rgba(0,0,0,.28)">
+  <div style="height:110px;background:linear-gradient(135deg,var(--g1),var(--ac),var(--g2))"></div>
+  <div style="padding:0 16px 16px">
+   <label style="display:block;width:96px;height:96px;margin:-48px auto 0;border-radius:50%;overflow:hidden;border:4px solid var(--s2);background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;cursor:pointer;box-shadow:0 16px 32px rgba(0,0,0,.35)">
+    ${aqProf&&aqProf.pic?`<img src="${aqProf.pic}" style="width:100%;height:100%;object-fit:cover">`:'<span style="display:flex;height:100%;align-items:center;justify-content:center;font-size:34px;font-weight:900">DU</span>'}
+    <input type="file" accept="image/*" hidden onchange="aqProfPic(this)"></label>
+   <h2 style="text-align:center;margin:10px 0 2px">${(aqProf&&aqProf.name)||'Apna naam likhein'}</h2>
+   <p class="mu" style="text-align:center;margin:0">@${(aqProf&&aqProf.id)||'darululoom'} • ${(aqProf&&aqProf.email)||'Gmail login baqi hai'}</p>
+   <p style="text-align:center">${(aqProf&&aqProf.desc)||'Profile description yahan ayegi'}</p>
+   <p style="text-align:center"><span style="padding:6px 14px;border-radius:999px;font-weight:700;color:#fff;background:${logged?'linear-gradient(135deg,#16a34a,#22c55e)':'linear-gradient(135deg,#b45309,#f59e0b)'};box-shadow:0 10px 20px rgba(0,0,0,.25)">${logged?'Login hai':'Login nahi hai'}</span></p>
+   <div style="display:flex;gap:8px;margin-top:12px">${stat(likes,'Likes')}${stat(hypes,'Hype')}${stat(comments,'Comments')}</div>
+   <div style="display:flex;gap:8px;margin-top:12px">${ptab('posts','Posts')}${ptab('history','History')}${ptab('downloads','Downloads')}${ptab('liked','Liked')}</div>
+   <div style="padding:14px 4px 2px">${tabBody}</div>
+   <button class="btn" style="margin-top:10px;background:#fff;color:#222;border:1px solid var(--bd);box-shadow:0 10px 22px rgba(0,0,0,.18)" onclick="aqGoogleLogin()"><b style="color:#4285f4">G</b> Google Login</button>
+   ${inp('email','Gmail','email')}
+   <input type="password" placeholder="Password" id="aqpass" style="width:100%;padding:14px;border-radius:18px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);margin-top:10px;box-sizing:border-box">
+   <button class="btn gold" style="margin-top:12px" onclick="aqEmailLogin()">Gmail Login</button>
+   ${inp('name','Poora naam')}${inp('id','ID / username')}${inp('desc','Description')}${inp('phone','Mobile number','tel')}${inp('city','Sheher')}${inp('country','Mulk')}${inp('madrasa','Madrasa / School')}${inp('class','Class / Darja')}${inp('dob','Tareekh-e-paidaish','date')}${inp('address','Pata')}
+   <button class="btn gold" style="margin-top:14px" onclick="aqSaveProfileDb()">Profile Save Karein</button>
+   ${logged?'<button class="btn" style="margin-top:10px" onclick="aqLogout()">Logout</button>':''}
+  </div></div>`}
