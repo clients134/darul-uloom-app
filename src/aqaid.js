@@ -380,3 +380,61 @@ V.browser=()=>head('Browser','Internet search')
  last.setAttribute('onclick',"tab('browser')");last.setAttribute('aria-label','browser');
  last.innerHTML=ic('globe')+'<span>Browser</span>';
  if(stack[0][0]==='browser')last.classList.add('on')}}
+
+/* ---- Browser interface: Darul Uloom brand, theme ke hisaab se ---- */
+let aqHist=[],aqHi=-1;
+function aqStore(k,v){try{localStorage.setItem('du_'+k,JSON.stringify(v))}catch(e){}}
+function aqLoad(k){try{return JSON.parse(localStorage.getItem('du_'+k))||[]}catch(e){return[]}}
+function aqOpen(url,label){aqHist=aqHist.slice(0,aqHi+1);aqHist.push(url);aqHi++;
+ const h=aqLoad('bhist');h.unshift({u:url,t:label||url});aqStore('bhist',h.slice(0,50));
+ if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser){
+  Capacitor.Plugins.Browser.open({url:url,toolbarColor:'#b97a1e'});return}
+ const box=document.getElementById('aqweb');
+ if(box)box.innerHTML=`<iframe src="${esc(url)}" style="width:100%;height:62vh;border:0;border-radius:16px;background:#fff" title="Browser"></iframe>`;
+ const inp=document.getElementById('aqq');if(inp)inp.value=label||url;
+ box&&box.scrollIntoView({behavior:'smooth'})}
+function aqGo(q){q=(q||'').trim();if(!q)return;
+ const url=/^https?:\/\//i.test(q)?q:(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)?'https://'+q
+  :'https://html.duckduckgo.com/html/?q='+encodeURIComponent(q));
+ aqOpen(url,q)}
+function aqBack(){if(aqHi>0){aqHi--;aqOpen2(aqHist[aqHi])}}
+function aqFwd(){if(aqHi<aqHist.length-1){aqHi++;aqOpen2(aqHist[aqHi])}}
+function aqOpen2(url){const box=document.getElementById('aqweb');
+ if(box)box.innerHTML=`<iframe src="${esc(url)}" style="width:100%;height:62vh;border:0;border-radius:16px;background:#fff" title="Browser"></iframe>`}
+function aqMark(){const url=aqHist[aqHi];if(!url){toast('Pehle koi website kholein');return}
+ const b=aqLoad('bmark');if(!b.find(x=>x.u===url)){b.unshift({u:url,t:url});aqStore('bmark',b)}
+ toast('Bookmark save ho gaya')}
+function aqList(kind){const items=aqLoad(kind==='b'?'bmark':'bhist');
+ const box=document.getElementById('aqweb');if(!box)return;
+ box.innerHTML=items.length?group(items.map(x=>row('globe',esc(x.t),esc(x.u),`aqOpen('${esc(x.u)}','${esc(x.t)}')`)))
+  :`<p class="mu center pad">${kind==='b'?'Abhi koi bookmark nahi':'Abhi history khaali hai'}</p>`;
+ box.scrollIntoView({behavior:'smooth'})}
+V.browser=()=>{
+ const apps=[['YouTube','youtube.com','#ff0000','▶'],['Facebook','facebook.com','#1877f2','f'],
+  ['Instagram','instagram.com','#e1306c','◎'],['Google','google.com','#4285f4','G'],
+  ['Wikipedia','wikipedia.org','#555','W'],['Quran.com','quran.com','#0a7d4f','Q'],
+  ['Sunnah.com','sunnah.com','#8a6d1f','S'],['Dawat-e-Islami','dawateislami.net','#0f766e','D'],
+  ['BBC Urdu','bbc.com/urdu','#b80000','B'],['Geo News','geo.tv','#1d4ed8','G'],
+  ['WhatsApp Web','web.whatsapp.com','#25d366','W'],['X','x.com','#111','X']];
+ const tile=a=>`<button onclick="aqGo('${a[1]}')" style="background:none;border:0;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 2px;cursor:pointer">
+  <span style="width:56px;height:56px;border-radius:18px;background:var(--s2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:${a[2]}">${a[3]}</span>
+  <span style="font-size:12px">${a[0]}</span></button>`;
+ const tool=(ic2,label,fn)=>`<button onclick="${fn}" style="background:none;border:0;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 2px;cursor:pointer">
+  <span style="width:56px;height:56px;border-radius:18px;background:linear-gradient(135deg,var(--g1),var(--g2));display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff">${ic2}</span>
+  <span style="font-size:12px">${label}</span></button>`;
+ return `<div class="al" style="text-align:center;padding:26px 16px 6px">
+  <div style="font-size:44px;font-weight:900;letter-spacing:.5px;background:linear-gradient(90deg,var(--g1),var(--ac),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent">Darul Uloom</div>
+  <div class="mu" style="font-size:15px;margin-top:2px">Chishtia Rizvia Browser</div></div>
+ <div class="al pad"><div style="display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--bd);border-radius:999px;padding:6px 8px 6px 18px;box-shadow:0 4px 18px rgba(0,0,0,.08)">
+  <input id="aqq" type="search" placeholder="Search karein ya website likhein" style="flex:1;border:0;background:none;color:var(--tx);font-size:16px;outline:none" onkeydown="if(event.key==='Enter')aqGo(this.value)">
+  <button onclick="aqGo(document.getElementById('aqq').value)" aria-label="Search" style="width:42px;height:42px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font-size:19px;cursor:pointer">⌕</button></div></div>
+ <div class="al" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px;padding:10px 14px">${apps.map(tile).join('')}</div>
+ <div class="al" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px;padding:4px 30px">
+  ${tool('🔖','Bookmarks',"aqList('b')")}${tool('🕘','History',"aqList('h')")}${tool('⭐','Bookmark karein','aqMark()')}</div>
+ <div id="aqweb" class="al pad"><p class="mu center">Upar search karein ya kisi icon par tap karein, results yahin app ke andar samne ayenge. Internet lazmi hai.</p></div>
+ <div class="al" style="position:sticky;bottom:74px;display:flex;justify-content:space-around;align-items:center;background:var(--s2);border:1px solid var(--bd);border-radius:999px;margin:8px 18px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.12)">
+  <button onclick="aqBack()" aria-label="Back" style="background:none;border:0;color:var(--tx);font-size:22px;cursor:pointer">‹</button>
+  <button onclick="aqFwd()" aria-label="Forward" style="background:none;border:0;color:var(--tx);font-size:22px;cursor:pointer">›</button>
+  <button onclick="document.getElementById('aqq').focus()" aria-label="Search" style="background:linear-gradient(135deg,var(--g1),var(--g2));border:0;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer">⌕</button>
+  <button onclick="aqList('h')" aria-label="Tabs" style="background:none;border:0;color:var(--tx);font-size:20px;cursor:pointer">▣</button>
+  <button onclick="aqMark()" aria-label="Menu" style="background:none;border:0;color:var(--tx);font-size:22px;cursor:pointer">⋮</button></div>`};
