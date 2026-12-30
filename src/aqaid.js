@@ -175,7 +175,7 @@ const AQKUTUB=[0,1,2,3,4,5,32,79];
    Sihah Sitta ko sirf reference rakha hai, us ka code/data nahi chheda. */
 const AQBOOKS=[];AQKUTUB.forEach(i=>CATS[i][1].forEach((f,j)=>AQBOOKS.push({id:'aq'+i+'_'+j,t:f,u:f,a:nice(CATS[i][0]),c:'Aqaid o Kutub',lg:'Roman Urdu',aq:1,ci:i,cj:j})));
 if(!BCATS.includes('Aqaid o Kutub'))BCATS.push('Aqaid o Kutub');
-const aqPages=b=>{
+let aqPages=b=>{
  if(b.ci===0&&AQDATA[b.cj])return AQDATA[b.cj].split(/\n\n+/);
  const rel=booksAll0list().filter(x=>!x.aq&&!x.soon&&(x.t+' '+(x.a||'')).toLowerCase().includes(b.t.split(' ')[0].toLowerCase())).slice(0,8);
  return [b.t+'\n\nYe kitab '+b.a+' ke hisse se hai. Is ka data Ahle Sunnat wal Jamaat, Fiqh-e-Hanafi aur Ala Hazrat Imam Ahmad Raza Khan ki buniyad par rakha gaya hai.',
