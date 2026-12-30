@@ -509,3 +509,24 @@ function aqBlocked(){const box=document.getElementById('aqweb');
   .replace('>⋮<','>'+AQSVG.menu+'<').replace('🔖',AQSVG.bookmark)
   .replace('🕘',AQSVG.history).replace('⭐',AQSVG.star);
  return h}}
+
+/* ---- Ultra polish: premium glass, suggestions, results safai ---- */
+{const st=document.createElement('style');st.textContent=`
+#aqq::placeholder{opacity:.65}
+.al button{transition:transform .15s ease,box-shadow .15s ease}
+.al button:active{transform:scale(.94)}`;document.head.appendChild(st)}
+{const aqSearchBase2=aqSearch;aqSearch=async function(q){
+ await aqSearchBase2(q);const box=document.getElementById('aqweb');if(!box)return;
+ [...box.children].forEach(el=>{if(aqBadText(el.textContent))el.remove()})}}
+function aqSuggest(v){const box=document.getElementById('aqsug');if(!box)return;
+ const pop=['Quran Pak tarjuma','Ala Hazrat ki kitabein','Namaz ke masail','Durood Sharif','Seerat-un-Nabi ﷺ','Fatawa Razvia','Ramzan ke masail','Tafsir Kanzul Iman'];
+ const all=[...new Set([...aqLoad('bsearch'),...pop])];
+ const list=v?all.filter(x=>x.toLowerCase().includes(v.toLowerCase())):all.slice(0,6);
+ box.innerHTML=list.map(x=>`<button onclick="document.getElementById('aqq').value='${esc(x)}';aqGo('${esc(x)}')" style="display:block;width:100%;text-align:left;padding:11px 16px;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);font-size:15px;cursor:pointer">⌕&nbsp; ${esc(x)}</button>`).join('')
+  .replaceAll('⌕',AQSVG.search)}
+{const browserBase3=V.browser;V.browser=function(){let h=browserBase3();
+ h=h.replace('onkeydown="if(event.key===\'Enter\')aqGo(this.value)"',
+  'onkeydown="if(event.key===\'Enter\')aqGo(this.value)" oninput="aqSuggest(this.value)" onfocus="aqSuggest(this.value)"');
+ h=h.replace('<div class="al" style="display:grid;grid-template-columns:repeat(4,1fr)',
+  '<div class="al" style="margin:0 14px;border-radius:16px;background:var(--s2);border:1px solid var(--bd);overflow:hidden" id="aqsug"></div><div class="al" style="display:grid;grid-template-columns:repeat(4,1fr)');
+ return h}}
