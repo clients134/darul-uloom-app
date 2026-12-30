@@ -677,7 +677,7 @@ function aqGoogleLogin(){if(!AQSB.url){toast('Database jud raha hai, Google logi
 /* Database se content aur gintee */
 let aqDbContent=null,aqDbCounts={};
 async function aqLoadDb(){try{
- const h={'apikey':AQSB.anon,'Authorization':'Bearer '+(localStorage.getItem('du_feedtoken')||AQSB.anon)};
+ const _tk=localStorage.getItem('du_feedtoken');const h={'apikey':AQSB.anon};if(_tk)h['Authorization']='Bearer '+_tk;
  const c=await (await fetch(AQSB.url+'/rest/v1/content?select=*&order=created_at.desc',{headers:h})).json();
  if(Array.isArray(c)&&c.length)aqDbContent=c.map(x=>['db'+x.id,x.kind,x.title,x.hashtags||'',x.link||'',x.thumbnail||'']);
  for(const t of ['likes','hypes','comments','shares']){const r=await (await fetch(AQSB.url+'/rest/v1/'+t+'?select=content_id',{headers:h})).json();
