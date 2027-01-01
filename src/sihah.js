@@ -47,7 +47,13 @@ async function ssBuildAr(){if(SD.building||SD.ar||!SD.db)return;SD.building=1;tr
 /* ---------- search ---------- */
 const SSC='h.id,h.book_id b,h.chapter_id c,h.number n';
 async function ssRows(ids){if(!ids.length)return[];const r=await ssAll(`SELECT ${SSC},substr(h.arabic,1,220) a,substr(h.urdu,1,280) u FROM hadiths h WHERE h.id IN (${ids.map(()=>'?').join(',')})`,ids),m=new Map(r.map(x=>[x.id,x]));return ids.map(i=>m.get(i)).filter(Boolean)}
-async function ssIds(q,book,off,lim){q=q.trim();if(/^\d+(\.\d+)?$/.test(q)){const r=await ssAll(`SELECT id FROM hadiths WHERE number=?${book?' AND book_id=?':''} ORDER BY id LIMIT 60`,book?[q,book]:[q]);return{ids:r.map(x=>x.id),total:r.length,num:1}}
+const SSBK=[['bukhari',/bukh?ari|بخاری|بخاري/i],['muslim',/muslim|مسلم/i],['nasai',/nas+a?i|nisai|نسائی|نسائي/i],['abudawud',/abu\s*-?da[wu]+d|abudawud|ابو\s*داؤد|ابو\s*داود|أبي\s*داود/i],['tirmidhi',/tirmi[dz]i|tirmizi|ترمذی|ترمذي/i],['ibnmajah',/(ibn|ibne)\s*-?maj+ah|ibnmajah|ابن\s*ماجہ|ابن\s*ماجه/i]];
+const ssDig=q=>q.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+async function ssIds(q,book,off,lim){q=ssDig(q.trim());
+ /* real (international) hadith number, optionally with a book name: "5710", "bukhari 5710", "muslim 223", "5710 بخاری", "1132.2" */
+ let nb=book,qq=q;const m1=q.match(/^(.*?)[\s#:.\-]*(\d+(?:\.\d+)?)\s*(.*)$/);
+ if(m1&&!/\d/.test(m1[1])&&!/\d/.test(m1[3])){const nm=(m1[1]+' '+m1[3]).trim();if(!nm||SSBK.some(([k,re])=>re.test(nm))){if(nm){const hit=SSBK.find(([k,re])=>re.test(nm));nb=hit[0]}qq=m1[2]}}
+ if(/^\d+(\.\d+)?$/.test(qq)){const w=qq.includes('.')?'number=?':"(number=? OR number LIKE ?)",p=qq.includes('.')?[qq]:[qq,qq+'.%'];const r=await ssAll(`SELECT id FROM hadiths WHERE ${w}${nb?' AND book_id=?':''} ORDER BY id LIMIT 60`,nb?[...p,nb]:p);return{ids:r.map(x=>x.id),total:r.length,num:1}}
  const raw=q.split(/[^\p{L}\p{N}]+/u).filter(Boolean),rg=book&&SD.ranges[book],w=rg?' AND rowid BETWEEN ? AND ?':'',x=rg?[rg[0],rg[1]]:[];
  const run=async(db,tbl,toks)=>{if(!toks.length)return{ids:[],total:0};const m=toks.map(t=>`"${t}"*`).join(' ');
   const ids=(await ssAll(`SELECT rowid id FROM ${tbl} WHERE ${tbl} MATCH ?${w} ORDER BY rank LIMIT ? OFFSET ?`,[m,...x,lim,off],db)).map(r=>r.id);
@@ -112,7 +118,7 @@ async function ssShow(id){try{await ssOpen()}catch(e){return ssFail('#ssdb',e)}c
  <div class="ar ssa keep" dir="rtl">${esc(h.arabic)||'<span class="mu">Arabic matn mojood nahi</span>'}</div><div class="ssdiv"></div><div class="urd ssu keep" dir="rtl">${esc(h.urdu)||'<span class="mu">Urdu tarjuma mojood nahi</span>'}</div>
  ${gr.length?`<div class="ssgr"><small class="mu">Hadith ka hukm (muhaddiseen ke mutabiq)</small><div>${gr.map(g=>`<span class="ssg ${ssGc(g[1])}"><i class="keep">${esc(g[0])}</i><b class="keep">${esc(g[1])}</b></span>`).join('')}</div></div>`:''}
  <div class="ssact"><button class="btn al" onclick="ssCopy('a')">Arabic copy</button><button class="btn al" onclick="ssCopy('u')">Urdu copy</button><button class="btn al" onclick="ssCopy('b')">Dono copy</button><button class="btn" onclick="ssShare()">Share</button></div></div>
- <div class="dock al ssnav"><button class="chip al" ${SD.pv?'':'disabled'} onclick="ssStep(SD.pv)">${ic('back')}Pichli</button><small class="mu">${esc(h.number)} / ${ssN(SSB[bi][3])}</small><button class="chip al" ${SD.nx?'':'disabled'} onclick="ssStep(SD.nx)">Agli${ic('next')}</button></div>`;
+ <div class="dock al ssnav"><button class="chip al" ${SD.pv?'':'disabled'} onclick="ssStep(SD.pv)">${ic('back')}Pichli</button><small class="mu">${esc(SSB[bi][2])} ${esc(h.number)}</small><button class="chip al" ${SD.nx?'':'disabled'} onclick="ssStep(SD.nx)">Agli${ic('next')}</button></div>`;
  const hd=$('.top h1');if(hd)hd.textContent=SSB[bi][2];const sm=$('.top small');if(sm)sm.textContent='Hadith '+h.number;
  const el=$('#ssdt');let x0=0,y0=0;el.ontouchstart=e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY};el.ontouchend=e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>80&&Math.abs(dy)<50)ssStep(dx<0?SD.nx:SD.pv)}}
 function ssStep(id){if(!id)return;stack[stack.length-1]=['ssd',id];render()}
@@ -176,5 +182,9 @@ PATTERNS.push([/^Kitab (\d+)$/,m=>L3(`Book ${m[1]}`,`کتاب ${m[1]}`,`كتاب
 [/^Search index ban raha hai… (\d+)%$/,m=>L3(`Building search index… ${m[1]}%`,`سرچ انڈیکس بن رہا ہے… ${m[1]}%`,`جارٍ بناء فهرس البحث… ${m[1]}%`,`Search index ban raha hai… ${m[1]}%`)],
 [/^Download ho rahi hain… (\d+)%$/,m=>L3(`Downloading… ${m[1]}%`,`ڈاؤنلوڈ ہو رہی ہیں… ${m[1]}%`,`جارٍ التنزيل… ${m[1]}%`,`Download ho rahi hain… ${m[1]}%`)],
 [/^([\d,]+) natije( • \d+ ms)?( • .+)?$/,m=>L3(`${m[1]} results${m[2]||''}${m[3]?' • '+tr(m[3].slice(3)):''}`,`${m[1]} نتائج${m[2]||''}${m[3]?' • '+tr(m[3].slice(3)):''}`,`${m[1]} نتيجة${m[2]||''}${m[3]?' • '+tr(m[3].slice(3)):''}`,`${m[1]} natije${m[2]||''}${m[3]||''}`)])}
+/* Sihah Sitta now has its own section: remove those books from Kutub */
+{const del=a=>{for(let i=a.length-1;i>=0;i--)if(a[i].c==='Sihah Sitta')a.splice(i,1)};del(SOON);del(BOOKS0);del(BOOKS_AH);
+ for(let i=BCATS.length-1;i>=0;i--)if(['Sihah Sitta','Sahih Bukhari','Sahih Muslim','Abu Dawud','Tirmizi','Nasai','Ibn Majah'].includes(BCATS[i]))BCATS.splice(i,1);
+ const ba0=booksAll;booksAll=()=>ba0().filter(b=>b.c!=='Sihah Sitta')}
 /* ---------- Home card ---------- */
 const ssHome=V.home;V.home=()=>{const d=document.createElement('div');d.innerHTML=ssHome();const g=d.querySelector('.grid');if(g)g.insertAdjacentHTML('afterend',`${h2('Sihah Sitta','Kholein',"go('ss')")}<button class="ssh al" onclick="go('ss')"><div class="ssht"><b>34,532 ahadith • 6 kutub</b><small class="keep">Bukhari • Muslim • Nasai • Abu Dawood • Tirmizi • Ibn Majah</small><small>Arabic + Urdu • tez offline search</small></div><div class="ssmini">${SSB.map((b,i)=>ssCover(i,'mini')).join('')}</div><span class="corner">${ic('next')}</span></button>`);return d.innerHTML};

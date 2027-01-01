@@ -54,7 +54,7 @@ const V={};
 let step=0;
 V.login=()=>{const dots=`<div class="dots">${[0,1,2].map(i=>`<i class="${i===step?'on':''}"></i>`).join('')}</div>`;
  const bar=`<div class="between">${ib('globe','langSheet()','Language')}${ib('palette','cycleTheme()','Theme')}</div>`;
- if(step===0)return bar+`<div class="float">${gem('beads')}<span class="gem big">${LOGO}</span>${gem('book')}</div><div class="center"><h1 style="font-size:30px;line-height:1.2;letter-spacing:-.8px">Darul Uloom<br>Chishtia Rizvia</h1><p class="mu gap">Ishq-e-Rasool • Ilm-e-Deen • Tazkia-e-Nafs</p></div><div style="margin-top:56px">${dots}<button class="btn" onclick="step=1;render()">${T('start')}</button></div>`;
+ if(step===0)return bar+aqWelcomeHtml();
  if(step===1)return bar+`<div class="float">${gem('mosque','big')}</div>${field(T('name'),'nm','type="text"',S.get('name',''))}<label class="field al"><span>${T('city')}</span><select id="ct"><option value="auto">Auto (GPS)</option>${cityOptions('').replace('<option selected></option>','')}</select></label>${dots}<button class="btn" onclick="S.set('name',$('#nm').value.trim());pickCity($('#ct').value,true);step=2;render()">${T('cont')}</button>`;
  return bar+`<div class="center" style="margin:26px 0">${gem('shield','big')}<h1 class="gap">${T('perms')}</h1><p class="mu">Har ijazat aap ki marzi se</p></div>${permList()}${dots}<button class="btn" onclick="S.set('in',1);tab('home')">${T('cont')}</button>`};
 const PI={Fajr:'dawn',Tulu:'sun',Zuhr:'sun',Asr:'cloud',Maghrib:'dawn',Isha:'moon'};

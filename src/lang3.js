@@ -8,21 +8,24 @@ for(const k of Object.keys(LANGS))if(!LTX[k])LTX[k]=LTX.en;
 const GCODE={zh:'zh-CN',pa:'pa',sd:'sd',ps:'ps'};
 let AT=new Map(),ATL='',ATq=new Map(),ATrun=0,ATtot=0,ATdone=0,ATfail=0,ATsave=0,ATrender=0;
 const atNeeds=t=>/[A-Za-z]{2}/.test(t)&&!/^(darul uloom|chishtia rizvia|darul uloom chishtia rizvia)$/i.test(t.trim())&&t.length<500&&!/[\u0600-\u06FF]/.test(t);
-async function atLoad(g){AT=new Map();ATq=new Map();ATL=g;ATtot=ATdone=ATfail=0;if(g==='rom')return;try{const j=await kv('at_'+g);if(j)AT=new Map(Object.entries(j))}catch(e){}}
+async function atLoad(g){AT=new Map();ATq=new Map();ATL=g;ATtot=ATdone=ATfail=0;if(g==='rom')return;try{const j=await kv('at2_'+g);if(j)AT=new Map(Object.entries(j).filter(([k,v])=>v&&!atJunk(v)))}catch(e){}}
 function atBar(){let b=document.getElementById('atp');if(!ATtot||ATdone>=ATtot){if(b)setTimeout(()=>b.remove(),900);return}
  if(!b){b=document.createElement('div');b.id='atp';b.style.cssText='position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:99;padding:6px 14px;border-radius:99px;background:var(--s2,#222);color:var(--tx,#fff);font:600 12px Inter,system-ui;box-shadow:0 4px 18px #0006;direction:ltr';document.body.appendChild(b)}
  b.textContent='🌐 '+Math.min(99,Math.round(ATdone*100/ATtot))+'%'}
 function atQueue(key,src,sl){if(ATq.has(key)||AT.has(key))return;ATq.set(key,[src.replace(/\s*\n\s*/g,' '),sl]);ATtot++;clearTimeout(ATrun);ATrun=setTimeout(atWork,250)}
-async function gtx(lines,sl,tl){const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl='+sl+'&tl='+tl+'&dt=t',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(lines.join('\n'))});if(!r.ok)throw 0;const j=await r.json();const out=j[0].map(x=>x[0]).join('').split('\n');if(out.length!==lines.length)throw 1;return out}
-async function mymem(t,sl,tl){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t)+'&langpair='+(sl==='auto'?'en':sl)+'|'+tl);const j=await r.json();const v=j?.responseData?.translatedText;if(!v||/MYMEMORY|QUERY LENGTH/i.test(v))throw 0;return v}
+const atJunk=t=>/PLEASE SELECT TWO DISTINCT|MYMEMORY|INVALID (SOURCE )?LANGUAGE|QUERY LENGTH|NO QUERY SPECIFIED|IS AN INVALID|TRANSLATED\.NET/i.test(t||'');
+async function gtx(lines,sl,tl){let last;for(const h of['https://translate.googleapis.com','https://translate.google.com']){try{
+  const r=await fetch(h+'/translate_a/single?client=gtx&dt=t&sl='+sl+'&tl='+tl+'&q='+encodeURIComponent(lines.join('\n')));
+  if(!r.ok)throw 0;const j=await r.json();const out=j[0].map(x=>x[0]).join('').split('\n');if(out.length!==lines.length)throw 1;if(out.some(atJunk))throw 2;return out}catch(e){last=e}}throw last}
+async function mymem(t,sl,tl){if(sl==='auto')sl='en';if(sl===tl||(tl==='en'&&sl==='en'))throw 0;const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(t)+'&langpair='+sl+'|'+tl);const j=await r.json();const v=j?.responseData?.translatedText;if(!v||atJunk(v))throw 0;return v}
 async function atWork(){if(ATbusy())return;ATbusy.on=1;const g=ATL,tl=GCODE[g]||g;
  try{while(ATq.size&&lang()===g&&navigator.onLine!==false){
   const sl0=[...ATq.values()][0][1],keys=[];let n=0;
-  for(const [k,v] of ATq){if(v[1]!==sl0)continue;if(keys.length>=30||n+v[0].length>1800)break;keys.push(k);n+=v[0].length}
+  for(const [k,v] of ATq){if(v[1]!==sl0)continue;if(keys.length>=25||n+encodeURIComponent(v[0]).length+3>1500)break;keys.push(k);n+=encodeURIComponent(v[0]).length+3}
   const srcs=keys.map(k=>ATq.get(k)[0]);let out;
   try{out=await gtx(srcs,sl0,tl)}catch(e){try{out=[];for(const t of srcs)out.push(await mymem(t,sl0,tl))}catch(e2){ATfail++;if(ATfail>4)break;await new Promise(r=>setTimeout(r,4000));continue}}
-  keys.forEach((k,i)=>{ATq.delete(k);if(g===ATL){const v=(out[i]||'').trim();AT.set(k,v||srcs[i]);ATdone++}});
-  atBar();clearTimeout(ATsave);ATsave=setTimeout(()=>kv('at_'+g,Object.fromEntries(AT)).catch(()=>0),1200);
+  keys.forEach((k,i)=>{ATq.delete(k);if(g===ATL){const v=(out[i]||'').trim();AT.set(k,v&&!atJunk(v)?v:srcs[i]);ATdone++}});
+  atBar();clearTimeout(ATsave);ATsave=setTimeout(()=>kv('at2_'+g,Object.fromEntries(AT)).catch(()=>0),1200);
   clearTimeout(ATrender);ATrender=setTimeout(()=>{if(lang()===g&&!document.activeElement?.matches?.('input,textarea'))render(true)},700)}
  }finally{ATbusy.on=0;atBar()}}
 const ATbusy=()=>ATbusy.on;
