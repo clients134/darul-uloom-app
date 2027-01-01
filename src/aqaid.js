@@ -671,8 +671,31 @@ async function aqEmailLogin(){const email=(aqProf&&aqProf.email)||'';const pass=
  let d=await aqSbAuth('token?grant_type=password',{email,password:pass});
  if(!d.access_token)d=await aqSbAuth('signup',{email,password:pass});
  if(d.access_token){localStorage.setItem('du_feedtoken',d.access_token);toast('Login ho gaya')}else toast('Login nahi hua, dobara try karein')}
+/* Google Login redirect (permanent fix 2027-01-01): APK ke andar location
+   https://localhost hoti hai, is liye purana redirect_to=location.href Supabase
+   ki allowlist mein nahi tha aur woh Site URL localhost:3000 par bhej deta tha
+   (bad_oauth_state, phone par site nahi khulti thi). Ab native app mein deep
+   link com.darululoom.chishtia://login-callback par wapas ata hai (manifest
+   intent-filter scripts/patch_manifest.py mein), web preview mein usi page par.
+   Supabase Dashboard > Auth > URL Configuration mein ye dono Redirect URLs
+   lazmi hain, aur Site URL localhost:3000 nahi hona chahiye. */
 function aqGoogleLogin(){if(!AQSB.url){toast('Database jud raha hai, Google login jald chalega');return}
- location.href=AQSB.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.href)}
+ const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+ const back=native?'com.darululoom.chishtia://login-callback':(location.origin+location.pathname);
+ const url=AQSB.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(back);
+ if(native&&Capacitor.Plugins&&Capacitor.Plugins.Browser){Capacitor.Plugins.Browser.open({url:url,toolbarColor:'#b97a1e'});return}
+ location.href=url}
+function aqLoginCallback(u){try{
+ const m=String(u||'').match(/access_token=([^&#]+)/);
+ if(m){localStorage.setItem('du_feedtoken',decodeURIComponent(m[1]));
+  if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser)Capacitor.Plugins.Browser.close().catch(()=>{});
+  toast('Google Login ho gaya');if(typeof render==='function')render(true);return true}
+ if(/error=/.test(String(u||''))){if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser)Capacitor.Plugins.Browser.close().catch(()=>{});
+  toast('Login nahi hua, dobara Google Login dabayein')}
+ }catch(e){}return false}
+if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){
+ Capacitor.Plugins.App.addListener('appUrlOpen',function(ev){aqLoginCallback(ev&&ev.url)});
+ if(Capacitor.Plugins.App.getLaunchUrl)Capacitor.Plugins.App.getLaunchUrl().then(function(r){if(r&&r.url)aqLoginCallback(r.url)}).catch(()=>{})}
 
 /* Database se content aur gintee */
 let aqDbContent=null,aqDbCounts={};
@@ -696,7 +719,8 @@ async function aqSaveProfileDb(){const tok=localStorage.getItem('du_feedtoken');
  try{const u=await (await fetch(AQSB.url+'/auth/v1/user',{headers:{'apikey':AQSB.anon,'Authorization':'Bearer '+tok}})).json();
   const r=await fetch(AQSB.url+'/rest/v1/profiles',{method:'POST',headers:{'apikey':AQSB.anon,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify({id:u.id,email:u.email,name:(aqProf&&aqProf.name)||'',username:(aqProf&&aqProf.id)||'',description:(aqProf&&aqProf.desc)||'',avatar_url:''})});
   toast(r.ok?'Profile database me save ho gayi, sab ko nazar ayegi':'Save nahi hua, dobara try karein')}catch(e){toast('Save nahi hua')}}
-(function(){const m=location.hash.match(/access_token=([^&]+)/);if(m){localStorage.setItem('du_feedtoken',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('Google Login ho gaya'),800)}})();
+(function(){const m=location.hash.match(/access_token=([^&]+)/);if(m){localStorage.setItem('du_feedtoken',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast('Google Login ho gaya'),800)}
+ else if(/[?&#]error=/.test(location.href)){history.replaceState(null,'',location.pathname);setTimeout(()=>toast('Login nahi hua, dobara Google Login dabayein'),800)}})();
 function aqProfileHtml(){
  const logged=!!localStorage.getItem('du_feedtoken');
  let _fl={};try{_fl=JSON.parse(localStorage.getItem('du_feedlikes')||'{}')}catch(e){}const likes=Object.keys(_fl).filter(k=>k.endsWith('_like')).reduce((a,k)=>a+(_fl[k]||0),0);
@@ -1494,3 +1518,291 @@ aqMahProceed=async function(){if(!aqMahMethod){toast(aqMahT('needmethod'));retur
   </div>`).join('');
   html=html.replace(/<\/div>$/,`<h3 style="margin:22px 0 4px">Mere Banners</h3>${mine||'<p class="mu">Abhi koi banner nahi bheja</p>'}</div>`)}
  return html}})();
+
+/* ==== 2027-01-01 do bug fix: (1) Notifications ijazat (2) choti video plus-drag ==== */
+/* 1: Android WebView mein web Notification API nahi chalta, is liye Ijazatein
+   screen par "Yahan ijazat nahi mil saki" ata tha. APK mein native
+   LocalNotifications plugin use hoga; web preview mein purana tareeqa waisa hi. */
+(function(){const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+ if(!LN)return;
+ function AqNotification(title,opt){opt=opt||{};
+  const show=()=>LN.schedule({notifications:[{id:Math.floor(Date.now()%1000000000),
+   title:String(title||''),body:String(opt.body||''),channelId:'namaz',
+   schedule:{at:new Date(Date.now()+400)}}]}).catch(()=>{});
+  if(LN.createChannel)LN.createChannel({id:'namaz',name:'Namaz',importance:5}).then(show).catch(show);
+  else show()}
+ AqNotification.permission='default';
+ AqNotification.requestPermission=async function(){
+  try{const r=await LN.requestPermissions();
+   AqNotification.permission=(r&&r.display==='granted')?'granted':'denied'}catch(e){AqNotification.permission='denied'}
+  return AqNotification.permission};
+ window.Notification=AqNotification;
+ const _readPerms=readPerms;
+ readPerms=async function(){await _readPerms();
+  try{const r=await LN.checkPermissions();
+   if(r&&r.display==='granted'&&!perm.notif){perm.notif=1;AqNotification.permission='granted';
+    try{render(true)}catch(e){}}}catch(e){}}})();
+
+/* 2: Choti video sirf left plus icon pakad kar move hogi. Title/bar/app kahin
+   aur touch karne se video nahi hilegi. Cross (right) se band hogi.
+   Purana bug: pointercancel par drag listener reh jata tha, phir app mein
+   kahin bhi touch/move karne se video wahan chali jati thi. */
+let aqPlayerPos=null;
+aqDrag=function(e){const el=document.getElementById('aqplayer');if(!el)return;
+ if(e.isPrimary===false)return;
+ const app=document.getElementById('app');
+ const ar=app?app.getBoundingClientRect():{top:0,bottom:innerHeight,left:0,right:innerWidth};
+ let r=el.getBoundingClientRect();
+ /* bari (Feed wali) video plus se pakdo to choti ho kar move hogi */
+ if(r.width>260){const w=Math.min(220,ar.width*0.55);
+  el.style.width=Math.round(w)+'px';el.style.height=Math.round(w*9/16)+30+'px';
+  r=el.getBoundingClientRect()}
+ const dx=Math.min(e.clientX-r.left,r.width-20),dy=e.clientY-r.top;
+ const pid=e.pointerId;aqPlayerFree=true;el.style.transition='none';
+ const clamp=(x,y)=>[Math.max(ar.left+4,Math.min(ar.right-r.width-4,x)),
+                     Math.max(ar.top+4,Math.min(ar.bottom-r.height-4,y))];
+ const mv=ev=>{if(ev.pointerId!==pid)return;
+  const c=clamp(ev.clientX-dx,ev.clientY-dy);
+  el.style.left=c[0]+'px';el.style.top=c[1]+'px';
+  aqPlayerPos={left:c[0],top:c[1],width:r.width}};
+ const up=ev=>{if(ev&&ev.pointerId!==undefined&&ev.pointerId!==pid)return;
+  removeEventListener('pointermove',mv);
+  removeEventListener('pointerup',up);
+  removeEventListener('pointercancel',up)};
+ addEventListener('pointermove',mv);
+ addEventListener('pointerup',up);
+ addEventListener('pointercancel',up)};
+(function(){const _ensure=aqPlayerEnsure;
+ aqPlayerEnsure=function(){const p=_ensure();
+  if(p&&!p._aqPlus){p._aqPlus=1;
+   const bar=p.firstElementChild,title=document.getElementById('aqplayer-title');
+   if(bar&&title){bar.onpointerdown=null;bar.style.cursor='default';
+    const plus=document.createElement('span');
+    plus.id='aqplayer-plus';plus.textContent='+';
+    plus.setAttribute('aria-label','Video move karein');
+    plus.style.cssText='flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;line-height:1;background:linear-gradient(135deg,var(--g1,#b97a1e),var(--ac,#e8a33d));color:#fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 10px rgba(0,0,0,.25)';
+    plus.onpointerdown=e=>{e.stopPropagation();e.preventDefault();
+     try{plus.setPointerCapture(e.pointerId)}catch(err){}
+     aqDrag(e)};
+    title.style.flex='1 1 auto';
+    bar.insertBefore(plus,title);
+    const x=bar.lastElementChild;
+    if(x){x.onpointerdown=e=>e.stopPropagation();
+     x.onclick=e=>{e.stopPropagation();e.preventDefault();aqMiniClose()}}}}
+  return p};
+ /* sync user ki rakhi hui jagah na badle (kahin bhi rakho, wahi rahe) */
+ const _sync=aqPlayerSync;
+ aqPlayerSync=function(){_sync();
+  const p=document.getElementById('aqplayer');
+  if(p&&aqMini&&aqPlayerFree&&aqPlayerPos&&p.style.display!=='none'){
+   const app=document.getElementById('app');
+   const ar=app?app.getBoundingClientRect():{top:0,bottom:innerHeight,left:0,right:innerWidth};
+   const w=aqPlayerPos.width,h=p.offsetHeight;
+   const left=Math.max(ar.left+4,Math.min(ar.right-w-4,aqPlayerPos.left));
+   const top=Math.max(ar.top+4,Math.min(ar.bottom-h-4,aqPlayerPos.top));
+   p.style.width=Math.round(w)+'px';
+   p.style.left=Math.round(left)+'px';p.style.top=Math.round(top)+'px'}};
+ /* band karne par rakhi jagah saaf, agli video normal jagah se shuru */
+ const _close=aqMiniClose;
+ aqMiniClose=function(){aqPlayerPos=null;_close()};
+ const _play=aqPlay;
+ aqPlay=function(id,title,kind,tags){
+  if(!aqMini||aqMini.id!==id)aqPlayerPos=null;
+  _play(id,title,kind,tags)}})();
+
+/* ===== Aspect-ratio rule (Rehman 2027-01-01): landscape = Long, reels/portrait = Short.
+   Kind/URL label par bharosa nahi; asal video aspect oardefault thumbnail se check hota hai.
+   Long ko Short mein convert karne se quality/resolution kharab hoti thi (11:36 landscape
+   video Short screen mein black bars ke sath chal rahi thi) — ab woh Long player mein jayegi. */
+(function(){
+ let cache={};try{cache=JSON.parse(localStorage.getItem('du_aspect')||'{}')}catch(e){}
+ const pending={};let rerenderT=null;
+ function save(){try{localStorage.setItem('du_aspect',JSON.stringify(cache))}catch(e){}}
+ function aqAspect(id,cb){
+  if(!id){cb('long');return}
+  if(cache[id]){cb(cache[id]);return}
+  if(pending[id]){pending[id].push(cb);return}
+  pending[id]=[cb];
+  const im=new Image();
+  const done=v=>{cache[id]=v;save();const q=pending[id]||[];delete pending[id];q.forEach(f=>{try{f(v)}catch(e){}})};
+  im.onload=()=>done(im.naturalHeight>im.naturalWidth*1.15?'short':'long');
+  im.onerror=()=>done('long');
+  im.src='https://i.ytimg.com/vi/'+id+'/oardefault.jpg';
+ }
+ window.aqAspect=aqAspect;
+ /* Feed list: cached aspect se kind theek karo; unknown ka detect karke ek dafa re-render */
+ const _data=aqF2data;
+ aqF2data=function(){
+  const rows=_data().map(x=>x.slice());
+  rows.forEach(x=>{
+   if(x[1]!=='long'&&x[1]!=='short')return;
+   const id=aqYt(x[4]);if(!id)return;
+   if(cache[id])x[1]=cache[id];
+   else aqAspect(id,v=>{if(v!==x[1]&&!rerenderT)rerenderT=setTimeout(()=>{rerenderT=null;try{render(true)}catch(e){}},60)});
+  });
+  return rows;
+ };
+ /* Premium code icons (images/emoji nahi) — theme gold glass style */
+ const IC={
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/>',
+  dots:'<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
+  like:'<path d="M12 20.5s-7.5-4.7-9.3-9.2C1.4 7.9 3.4 4.8 6.6 4.8c2 0 3.6 1.1 4.5 2.7h1.8c.9-1.6 2.5-2.7 4.5-2.7 3.2 0 5.2 3.1 3.9 6.5C19.5 15.8 12 20.5 12 20.5z"/>',
+  comment:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/>',
+  share:'<path d="M13.5 5.5L20 12l-6.5 6.5v-4C7.5 14.5 4.5 16.5 3 20c.3-6.8 3.8-10.8 10.5-11.5z"/>',
+  music:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3v3M21 12h-3M12 21v-3M3 12h3"/>',
+  up:'<path d="M6 14.5l6-6 6 6"/>',
+  down:'<path d="M6 9.5l6 6 6-6"/>'
+ };
+ function prem(name,size){
+  return '<svg viewBox="0 0 24 24" width="'+(size||24)+'" height="'+(size||24)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))">'+IC[name]+'</svg>';
+ }
+ const glass='background:linear-gradient(145deg,rgba(255,214,140,.28),rgba(20,16,8,.42));border:1px solid rgba(255,217,138,.65);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 26px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.35);color:#ffe9bd';
+ function styleShort(){
+  const o=document.getElementById('aqshort');if(!o)return;
+  const fr=o.querySelector('iframe');
+  if(fr){fr.style.cssText='position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(100vw,calc(100dvh * 9 / 16));height:100dvh;aspect-ratio:9/16;border:0;background:#000';
+   if(fr.src.indexOf('modestbranding')<0)fr.src=fr.src+'&modestbranding=1&iv_load_policy=3'}
+  /* top bar: back / search / dots premium */
+  const top=o.children[1];
+  if(top){top.style.cssText='position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;z-index:3';
+   const back=top.children[0];
+   if(back){back.innerHTML=prem('back',22);back.style.cssText=glass+';width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer'}
+   const right=top.children[1];
+   if(right){right.style.cssText='display:flex;gap:10px;align-items:center';
+    const kids=right.querySelectorAll('span');
+    if(kids[0]){kids[0].innerHTML=prem('search',21);kids[0].style.cssText=glass+';width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer'}
+    if(kids[1]){kids[1].innerHTML=prem('dots',21);kids[1].style.cssText=glass+';width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer'}}}
+  /* right rail: Like/Comment/Share/nav/music premium gol icons */
+  const rail=o.children[2];
+  if(rail){rail.style.cssText='position:absolute;right:12px;bottom:118px;display:flex;flex-direction:column;gap:14px;align-items:center;z-index:3;text-align:center';
+   const names=['like','comment','share','down','up','music'];
+   const labels=['Like','Comment','Share','','',''];
+   Array.prototype.forEach.call(rail.children,(sp,i)=>{
+    sp.innerHTML='<span style="'+glass+';width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto">'+prem(names[i]||'music',25)+'</span>'+(labels[i]?'<span style="display:block;margin-top:5px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.7)">'+labels[i]+'</span>':'');
+    sp.style.cssText='cursor:pointer;background:none;width:auto;height:auto;border-radius:0;display:block;color:#fff'});
+  }
+  /* neeche left: asal app logo (DU nahi) + title */
+  const bot=o.children[3];
+  if(bot){bot.style.cssText='position:absolute;left:14px;right:86px;bottom:calc(30px + env(safe-area-inset-bottom));z-index:3;text-shadow:0 2px 10px rgba(0,0,0,.75)';
+   const logo=bot.querySelector('span');
+   if(logo&&typeof AVATAR!=='undefined'&&AVATAR){
+    logo.innerHTML='<img src="'+AVATAR+'" alt="Darul Uloom" style="width:100%;height:100%;object-fit:cover;display:block">';
+    logo.style.cssText='width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,217,138,.9);box-shadow:0 8px 22px rgba(0,0,0,.45);background:var(--s2,#fff6e6)'}}
+ }
+ const _short=aqShort;
+ aqShort=function(id,title,tags){
+  aqAspect(id,v=>{
+   if(v!=='short'){aqPlay(id,title,'long',tags);return}
+   /* portrait video list mein na bhi ho (history/liked) to wahi khule, pehle short par hijack na ho */
+   const _d=aqF2data;
+   if(!_d().some(x=>x[1]==='short'&&aqYt(x[4])===id)){
+    aqF2data=function(){return _d().concat([['tmp','short',title||'',tags||'','https://www.youtube.com/shorts/'+id,'']])};
+    try{_short(id,title,tags)}finally{aqF2data=_d}
+   }else _short(id,title,tags);
+   styleShort();setTimeout(styleShort,80);
+  });
+ };
+ const _play=aqPlay;
+ aqPlay=function(id,title,kind,tags){
+  if(kind==='post'||!id){_play(id,title,kind,tags);return}
+  aqAspect(id,v=>{
+   if(v==='short'){aqShort(id,title,tags);return}
+   _play(id,title,'long',tags);
+  });
+ };
+ /* Shorts nav sirf asal portrait videos par (aqF2data corrected hai) */
+ /* Thumbnail quality: short = oardefault (portrait asal), long = maxresdefault; hqdefault crop/blur nahi */
+ const _render=window.render;
+ if(_render&&!_render._aqaspect){
+  const w=function(){
+   const out=_render.apply(this,arguments);
+   setTimeout(()=>{
+    document.querySelectorAll('img[src*="i.ytimg.com/vi/"][src*="hqdefault"]').forEach(im=>{
+     const m=im.src.match(/vi\/([\w-]+)\//);if(!m)return;
+     const parent=im.parentElement;
+     const portrait=parent&&/9\s*\/\s*16/.test(parent.style.aspectRatio||'');
+     const hi='https://i.ytimg.com/vi/'+m[1]+'/'+(portrait?'oardefault':'maxresdefault')+'.jpg';
+     im.onerror=function(){this.onerror=null;this.src='https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg'};
+     im.src=hi;
+    });
+   },30);
+   return out;
+  };
+  w._aqaspect=1;window.render=w;
+ }
+ /* Comment avatar par bhi asal logo, DU nahi */
+ const _comments=aqOpenComments;
+ aqOpenComments=function(id){_comments(id);
+  const sh=document.getElementById('aqcsheet');if(!sh||typeof AVATAR==='undefined'||!AVATAR)return;
+  sh.querySelectorAll('span').forEach(sp=>{
+   if(sp.textContent.trim()==='DU'){sp.innerHTML='<img src="'+AVATAR+'" style="width:100%;height:100%;object-fit:cover;display:block">';
+    sp.style.overflow='hidden';sp.style.border='2px solid rgba(255,217,138,.9)'}});
+ };
+})();
+
+/* Feed import fix (2027-01-01): 1000-row limit, zyada videos par freeze nahi, embed band video fallback */
+(function(){
+ /* Database se saari videos (Supabase default sirf 1000 deta tha, baqi app mein nahi ati thin) */
+ aqLoadDb=async function(){try{
+  const _tk=localStorage.getItem('du_feedtoken');const h={'apikey':AQSB.anon};if(_tk)h['Authorization']='Bearer '+_tk;
+  const c=await (await fetch(AQSB.url+'/rest/v1/content?select=*&order=created_at.desc&limit=10000',{headers:h})).json();
+  if(Array.isArray(c)&&c.length){
+   /* channel/kind round-robin taake pehli screen par sab channels mix ayen */
+   const groups={};c.forEach(x=>{const k=(x.description||'')+'|'+x.kind;(groups[k]=groups[k]||[]).push(x)});
+   const keys=Object.keys(groups),mixed=[];let more=true;
+   while(more){more=false;for(const k of keys){if(groups[k].length){mixed.push(groups[k].shift());more=true}}}
+   aqDbContent=mixed.map(x=>['db'+x.id,x.kind,x.title,x.hashtags||'',x.link||'',x.thumbnail||'']);
+  }
+  for(const t of ['likes','hypes','comments','shares']){const r=await (await fetch(AQSB.url+'/rest/v1/'+t+'?select=content_id,user_id&limit=10000',{headers:h})).json();
+   if(Array.isArray(r))r.forEach(x=>{aqDbCounts['db'+x.content_id]=aqDbCounts['db'+x.content_id]||{};aqDbCounts['db'+x.content_id][t]=(aqDbCounts['db'+x.content_id][t]||0)+1})}
+  if(aqDbContent)render(true)}catch(e){}};
+ setTimeout(aqLoadDb,1600);
+ /* Hazaaron cards ek sath render karne se phone freeze hota tha: pehle 90, scroll par aur */
+ let aqFeedLimit=90;
+ const _d2=aqF2data;
+ aqF2data=function(){
+  const rows=_d2();
+  /* Import wale asal Shorts (thumbnail oardefault) portrait hi rahen, oar probe miss par long na hon */
+  rows.forEach(x=>{if(x[5]&&x[5].indexOf('oardefault')>=0)x[1]='short'});
+  if(typeof aqF2q!=='undefined'&&aqF2q)return rows;
+  return rows.slice(0,aqFeedLimit);
+ };
+ addEventListener('scroll',()=>{
+  const el=document.scrollingElement||document.documentElement;
+  if(el.scrollHeight-el.scrollTop-el.clientHeight<900&&aqDbContent&&aqFeedLimit<aqDbContent.length){
+   aqFeedLimit+=90;try{render(true)}catch(e){}
+  }
+ },true);
+ /* Embed band video ("YouTube par available hai, app mein nahi") par saaf fallback button */
+ function aqEmbedFallback(frame){
+  if(!frame||frame._aqfb)return;frame._aqfb=1;
+  const m=(frame.src||'').match(/embed\/([\w-]+)/);if(!m)return;
+  const id=m[1];
+  const show=()=>{
+   if(document.getElementById('aqembedfb'))return;
+   const b=document.createElement('button');b.id='aqembedfb';
+   b.textContent='Ye video app mein band hai — YouTube par dekhein';
+   b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:1000000;padding:13px 20px;border-radius:999px;border:1px solid rgba(255,217,138,.8);background:linear-gradient(135deg,#0b5d3b,#083f28);color:#ffe9bd;font-weight:800;font-size:14px;box-shadow:0 14px 34px rgba(0,0,0,.45);cursor:pointer';
+   b.onclick=()=>{window.open('https://www.youtube.com/watch?v='+id,'_blank');b.remove()};
+   document.body.appendChild(b);setTimeout(()=>b.remove(),12000);
+  };
+  const attach=()=>{
+   try{new YT.Player(frame,{events:{onError:e=>{if([100,101,150].indexOf(e.data)>=0)show()}}})}catch(e){}
+  };
+  if(window.YT&&YT.Player)attach();
+  else{
+   const prev=window.onYouTubeIframeAPIReady;
+   window.onYouTubeIframeAPIReady=function(){if(prev)prev();attach()};
+   if(!document.querySelector('script[src*="youtube.com/iframe_api"]')){
+    const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+   }
+  }
+ }
+ const _p2=aqPlay;
+ aqPlay=function(id,title,kind,tags){_p2(id,title,kind,tags);
+  setTimeout(()=>aqEmbedFallback(document.getElementById('aqplayer-frame')),350)};
+ const _s2=aqShort;
+ aqShort=function(id,title,tags){_s2(id,title,tags);
+  setTimeout(()=>{const o=document.getElementById('aqshort');if(o)aqEmbedFallback(o.querySelector('iframe'))},350)};
+})();
